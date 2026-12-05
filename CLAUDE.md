@@ -164,6 +164,14 @@ Checked items are implemented; unchecked are potential future work.
 - **`nalgebra`** — conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut` impls).
   Enables `nalgebra/std`. The dependency is a range (`>=0.33, <0.36`) so it unifies with the caller's nalgebra;
   widen the upper bound (and the CI `nalgebra-versions` matrix) when a new minor is verified. `nalgebra::SMatrix` and `DMatrix` can be used directly with numeris linalg free functions.
+- **`mint`** — `From` conversions both ways between numeris and `mint` 0.5 types (`src/mint_interop.rs`): `Vector<T, 2..=4>` ↔ `Vector2/3/4`
+  and `Point2/3`, `Matrix<T, R, C>` for R, C ∈ {2, 3, 4} ↔ `ColumnMatrix*` / `RowMatrix*`, `Quaternion` ↔ `mint::Quaternion`
+  (`w ↔ s`), plus `mint::IntoMint` (matrices default to `ColumnMatrix*`, a plain move of the column-major storage).
+  `mint` is no_std with no dependencies, so unlike `nalgebra` the feature is part of the no_std CI build. Version-independent
+  route to nalgebra / glam / cgmath; nothing above 4 dimensions or dynamic, and no `EulerAngles`.
+  The feature also carries `nalgebra?/convert-mint` (a no-op unless `nalgebra` is on), which lets the
+  `nalgebra_cross` tests check numeris → mint → nalgebra against the direct `nalgebra` conversions; the CI
+  `nalgebra-versions` job runs them per minor. nalgebra converts only 5 `ColumnMatrix` shapes and no `RowMatrix`.
 - **`serde`** — serialize/deserialize `Matrix`, `Vector`, `Quaternion`, `DynMatrix`, `DynVector`, `Solution`.
   Row-major format for matrices (matches `Matrix::new()`), flat arrays for vectors.
 - **`runtime-dispatch`** — x86_64 only; implies `std` (for `is_x86_feature_detected!`). Compile every
@@ -200,7 +208,7 @@ Checked items are implemented; unchecked are potential future work.
   The `imageproc` / `fft` `Send + Sync` element requirement is carried by a hidden `par::MaybeSync` marker
   bound (empty blanket impl without `rayon`, `Send + Sync` with it; gated on `imageproc` or `fft`+`alloc`), so a single
   signature serves both builds without `cfg`-split twins — invisible for `f32`/`f64`, hence additive.
-- **`all`** — enables all features: `std`, `ode`, `optim`, `quad`, `control`, `estimate`, `interp`, `imageproc`, `fft`, `special`, `stats`, `complex`, `nalgebra`, `serde`, `rayon`, `runtime-dispatch`.
+- **`all`** — enables all features: `std`, `ode`, `optim`, `quad`, `control`, `estimate`, `interp`, `imageproc`, `fft`, `special`, `stats`, `complex`, `nalgebra`, `mint`, `serde`, `rayon`, `runtime-dispatch`.
 - **No-default-features** (`--no-default-features`) — `no_std` mode for embedded. Float math
   falls back to `libm` software implementations. No heap, no OS dependencies.
 
@@ -275,6 +283,7 @@ src/
 ├── par/                # private parallelism dispatch (requires `rayon` feature to multi-thread; gated on imageproc / fft+alloc / optim+rayon)
 │   └── mod.rs          # for_each_chunk_mut (sequential chunks_mut / rayon par_chunks_mut over disjoint output chunks); for_each_chunk_mut_init (same, plus a per-worker scratch value via for_each_init — for the banded separable convolution and the fft 2D batches); work_col_threshold; MaybeSync marker bound
 ├── nalgebra_interop.rs # (requires `nalgebra` feature) From/Into, MatrixRef/MatrixMut for nalgebra types
+├── mint_interop.rs     # (requires `mint` feature) From/Into + IntoMint for mint vectors, points, matrices, quaternion
 ├── interp/             # (requires `interp` feature)
 │   ├── mod.rs          # InterpError, find_interval, validate_sorted helpers, re-exports
 │   ├── linear.rs       # LinearInterp<T, N> + DynLinearInterp<T>

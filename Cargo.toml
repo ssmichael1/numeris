@@ -34,6 +34,7 @@ all = [
     "special",
     "stats",
     "nalgebra",
+    "mint",
     "serde",
     "rayon",
     "runtime-dispatch",
@@ -55,12 +56,17 @@ runtime-dispatch = ["std"]
 libm = ["num-traits/libm", "num-complex?/libm"]
 complex = ["dep:num-complex"]
 nalgebra = ["dep:nalgebra", "nalgebra/std"]
+# `nalgebra?/convert-mint` only takes effect when the `nalgebra` feature is also
+# on: it switches on nalgebra's own mint conversions, so the two-hop route
+# numeris -> mint -> nalgebra works (and is tested against the direct one).
+mint = ["dep:mint", "nalgebra?/convert-mint"]
 serde = ["dep:serde", "serde/alloc"]
 
 [dependencies]
 num-traits = { version = "0.2", default-features = false, features = ["libm"] }
 num-complex = { version = "0.4", default-features = false, optional = true }
 nalgebra = { version = ">=0.33, <0.36", default-features = false, optional = true }
+mint = { version = "0.5", optional = true }
 serde = { version = "1", default-features = false, features = ["derive"], optional = true }
 rayon = { version = "1", optional = true }
 
