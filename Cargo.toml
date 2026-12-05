@@ -3,7 +3,7 @@ members = [".", "bench"]
 
 [package]
 name = "numeris"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 rust-version = "1.89"
 description = "Pure-Rust numerical algorithms library — high performance with SIMD support while also supporting no-std for embedded and WASM targets."
@@ -60,7 +60,7 @@ serde = ["dep:serde", "serde/alloc"]
 [dependencies]
 num-traits = { version = "0.2", default-features = false, features = ["libm"] }
 num-complex = { version = "0.4", default-features = false, optional = true }
-nalgebra = { version = "0.33", default-features = false, optional = true }
+nalgebra = { version = ">=0.33, <0.36", default-features = false, optional = true }
 serde = { version = "1", default-features = false, features = ["derive"], optional = true }
 rayon = { version = "1", optional = true }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+- **`nalgebra` feature accepts nalgebra 0.33 through 0.35** ([#50](https://github.com/ssmichael1/numeris/pull/50)).
+  The optional dependency was pinned to `0.33`, so a crate on a newer nalgebra got a
+  second copy and the `From`/`Into` conversions did not apply to its types. The
+  requirement is now `>=0.33, <0.36`: Cargo unifies it with whichever of those
+  versions the rest of the dependency graph uses (and picks the newest when nothing
+  else constrains it). CI runs the interop tests against each supported minor.
+
 ## 0.7.0
 
 Runtime SIMD dispatch, and an MSRV bump to 1.89 that it needs — hence the minor
