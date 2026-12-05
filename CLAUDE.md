@@ -162,7 +162,8 @@ Checked items are implemented; unchecked are potential future work.
 - **`complex`** — adds `Complex<f32>` / `Complex<f64>` support via `num-complex`. All decompositions
   and norms work with complex elements. Zero overhead for real-only code paths.
 - **`nalgebra`** — conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut` impls).
-  Enables `nalgebra/std`. `nalgebra::SMatrix` and `DMatrix` can be used directly with numeris linalg free functions.
+  Enables `nalgebra/std`. The dependency is a range (`>=0.33, <0.36`) so it unifies with the caller's nalgebra;
+  widen the upper bound (and the CI `nalgebra-versions` matrix) when a new minor is verified. `nalgebra::SMatrix` and `DMatrix` can be used directly with numeris linalg free functions.
 - **`serde`** — serialize/deserialize `Matrix`, `Vector`, `Quaternion`, `DynMatrix`, `DynVector`, `Solution`.
   Row-major format for matrices (matches `Matrix::new()`), flat arrays for vectors.
 - **`runtime-dispatch`** — x86_64 only; implies `std` (for `is_x86_feature_detected!`). Compile every

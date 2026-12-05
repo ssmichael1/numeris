@@ -440,7 +440,7 @@ Complex support adds zero overhead to real-valued code paths. The `LinalgScalar`
 | `stats` | no | Statistical distributions (Normal, Gamma, Beta, etc.). Implies `special`. |
 | `libm` | baseline | Pure-Rust software float math. Always available as fallback. |
 | `complex` | no | Adds `Complex<f32>` / `Complex<f64>` support via `num-complex`. |
-| `nalgebra` | no | Conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut`). |
+| `nalgebra` | no | Conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut`). Works with nalgebra 0.33 – 0.35; Cargo uses the version your crate depends on. |
 | `serde` | no | Serialize/deserialize all types via [serde](https://serde.rs). Row-major JSON format. |
 | `rayon` | no | Multi-threaded parallelism on runtime-sized paths via [rayon](https://docs.rs/rayon) (dynamic finite-difference Jacobians, most `imageproc` filters). Purely additive; implies `std`. |
 | `runtime-dispatch` | no | x86_64 only: probe the CPU once at runtime and use the AVX / AVX-512 kernels when present, instead of only what `-C target-feature` enabled at compile time. Purely additive; implies `std`. |

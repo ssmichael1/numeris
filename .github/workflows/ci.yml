@@ -67,6 +67,24 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test ${{ matrix.features.flags }}
 
+  # The `nalgebra` dependency is a version range so it unifies with whichever
+  # nalgebra the caller uses. Cargo alone would only ever test the newest, so pin
+  # each supported minor in turn and run the interop tests against it.
+  nalgebra-versions:
+    name: nalgebra ${{ matrix.nalgebra }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nalgebra: ["0.33", "0.34", "0.35"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sed -i 's|^nalgebra = { version = "[^"]*"|nalgebra = { version = "~${{ matrix.nalgebra }}"|' Cargo.toml
+      - run: cargo tree -p numeris --features nalgebra -e normal --depth 1 | grep "nalgebra v${{ matrix.nalgebra }}"
+      - run: cargo test -p numeris --features nalgebra nalgebra
+
   # Verify the crate truly builds for a bare-metal no_std target (catches
   # accidental `std` usage that a std host would not, e.g. `f64::powi`).
   # Build-only: the default test harness needs `std`. Two feature sets: the bare
