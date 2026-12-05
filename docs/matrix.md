@@ -150,6 +150,36 @@ let cross = v.cross(&u);       // 3D cross product → Vector3<f64>
 let outer = v.outer(&u);       // outer product → Matrix<f64, 3, 3>
 ```
 
+### mint interop
+
+With the `mint` feature, vectors, small matrices and quaternions convert to and from the [mint](https://docs.rs/mint) exchange types with `From`/`Into`. Because nalgebra, glam and cgmath each convert to mint too, this passes values to those libraries without depending on a particular version of them.
+
+```rust
+use numeris::{Matrix, Quaternion, Vector};
+
+let v = Vector::from_array([1.0_f64, 2.0, 3.0]);
+let m: mint::Vector3<f64> = v.into();
+let back: Vector<f64, 3> = m.into();
+
+// ColumnMatrix3 { x, y, z } holds columns, RowMatrix3 { x, y, z } holds rows;
+// element (i, j) is the same either way.
+let a = Matrix::new([[1.0_f64, 2.0], [3.0, 4.0]]);
+let c: mint::ColumnMatrix2<f64> = a.into();
+let r: mint::RowMatrix2<f64> = a.into();
+
+// numeris is scalar-first (w, x, y, z); mint is { v, s }. Mapped by name.
+let q: mint::Quaternion<f64> = Quaternion::new(1.0, 0.0, 0.0, 0.0).into();
+```
+
+| numeris | mint |
+|---|---|
+| `Vector<T, N>`, N = 2, 3, 4 | `Vector2`, `Vector3`, `Vector4` |
+| `Vector<T, N>`, N = 2, 3 | `Point2`, `Point3` |
+| `Matrix<T, R, C>`, R, C ∈ {2, 3, 4} | `ColumnMatrix…`, `RowMatrix…` |
+| `Quaternion<T>` | `Quaternion` |
+
+mint stops at dimension 4 and has no dynamic types, so a 6-vector or a `DynMatrix` goes through the `nalgebra` feature or a slice instead.
+
 ## Block Operations
 
 ```rust

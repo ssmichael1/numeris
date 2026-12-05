@@ -17,6 +17,7 @@ Pure-Rust numerical algorithms library, no-std compatible. Similar in scope to S
 - **Fixed-size matrices** — stack-allocated, const-generic `Matrix<T, M, N>`
 - **Dynamic matrices** — heap-allocated `DynMatrix<T>` with runtime dimensions (optional `alloc` feature)
 - **nalgebra interop** — zero-cost conversions between numeris and nalgebra types (optional `nalgebra` feature)
+- **mint interop** — conversions to and from [mint](https://crates.io/crates/mint) vectors, matrices and quaternions, for version-independent exchange with nalgebra, glam, cgmath (optional `mint` feature, no-std)
 - **Linear algebra** — LU, Cholesky, QR, SVD decompositions; symmetric eigendecomposition; real Schur decomposition
 - **ODE integration** — fixed-step RK4, 7 adaptive Runge-Kutta solvers with dense output, RODAS4 stiff solver; supports both vector and matrix state
 - **Optimization** — root finding (Brent, Newton), BFGS minimization, Gauss-Newton and Levenberg-Marquardt least squares
@@ -441,6 +442,7 @@ Complex support adds zero overhead to real-valued code paths. The `LinalgScalar`
 | `libm` | baseline | Pure-Rust software float math. Always available as fallback. |
 | `complex` | no | Adds `Complex<f32>` / `Complex<f64>` support via `num-complex`. |
 | `nalgebra` | no | Conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut`). Works with nalgebra 0.33 – 0.35; Cargo uses the version your crate depends on. |
+| `mint` | no | Conversions to and from [mint](https://docs.rs/mint) types: `Vector2`–`4`, `Point2`/`3`, `ColumnMatrix`/`RowMatrix` 2×2 – 4×4, `Quaternion`. No-std, no extra dependencies. |
 | `serde` | no | Serialize/deserialize all types via [serde](https://serde.rs). Row-major JSON format. |
 | `rayon` | no | Multi-threaded parallelism on runtime-sized paths via [rayon](https://docs.rs/rayon) (dynamic finite-difference Jacobians, most `imageproc` filters). Purely additive; implies `std`. |
 | `runtime-dispatch` | no | x86_64 only: probe the CPU once at runtime and use the AVX / AVX-512 kernels when present, instead of only what `-C target-feature` enabled at compile time. Purely additive; implies `std`. |

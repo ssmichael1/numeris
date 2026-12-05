@@ -8,6 +8,17 @@
   requirement is now `>=0.33, <0.36`: Cargo unifies it with whichever of those
   versions the rest of the dependency graph uses (and picks the newest when nothing
   else constrains it). CI runs the interop tests against each supported minor.
+- **New `mint` feature — conversions to and from [mint](https://docs.rs/mint) types** ([#51](https://github.com/ssmichael1/numeris/pull/51)).
+  `mint` is the neutral exchange format that nalgebra, glam, cgmath and others all
+  convert to, so it gives interop that does not depend on which version of those
+  crates is in the build. `From` in both directions for `Vector<T, N>` (N = 2, 3, 4)
+  ↔ `Vector2`/`3`/`4` and `Point2`/`3`; `Matrix<T, R, C>` (R, C ∈ {2, 3, 4}) ↔
+  `ColumnMatrix…` and `RowMatrix…`; `Quaternion` ↔ `mint::Quaternion`; plus
+  `mint::IntoMint`. No-std, no further dependencies. Larger and dynamic types have
+  no `mint` counterpart and still go through the `nalgebra` feature or a slice.
+  With `nalgebra` also enabled, the feature turns on nalgebra's `convert-mint`, and
+  the two-hop route is tested against the direct conversions on each supported
+  nalgebra minor.
 
 ## 0.7.0
 

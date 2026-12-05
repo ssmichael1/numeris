@@ -83,7 +83,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: sed -i 's|^nalgebra = { version = "[^"]*"|nalgebra = { version = "~${{ matrix.nalgebra }}"|' Cargo.toml
       - run: cargo tree -p numeris --features nalgebra -e normal --depth 1 | grep "nalgebra v${{ matrix.nalgebra }}"
-      - run: cargo test -p numeris --features nalgebra nalgebra
+      # `mint` adds the numeris -> mint -> nalgebra tests (`nalgebra_cross`),
+      # which need each minor's own mint conversions.
+      - run: cargo test -p numeris --features nalgebra,mint nalgebra
 
   # Verify the crate truly builds for a bare-metal no_std target (catches
   # accidental `std` usage that a std host would not, e.g. `f64::powi`).
@@ -99,7 +101,7 @@ jobs:
       matrix:
         features:
           - { name: core, flags: "--no-default-features" }
-          - { name: full, flags: "--no-default-features --features libm,alloc,ode,optim,quad,control,estimate,interp,imageproc,fft,special,stats,complex" }
+          - { name: full, flags: "--no-default-features --features libm,alloc,ode,optim,quad,control,estimate,interp,imageproc,fft,special,stats,complex,mint" }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

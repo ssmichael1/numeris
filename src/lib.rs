@@ -176,6 +176,7 @@
 //! | `libm`    | baseline | Pure-Rust software float fallback |
 //! | `complex` | no       | `Complex<f32>` / `Complex<f64>` support via `num-complex` |
 //! | `nalgebra`| no       | Conversions between numeris and nalgebra types |
+//! | `mint`    | no       | Conversions to and from `mint` types (2–4-dimensional vectors, matrices, quaternions) for version-independent interop with nalgebra, glam, cgmath. No-std |
 //! | `serde`   | no       | Serialize/deserialize all types via serde |
 //! | `rayon`   | no       | Multi-threaded parallelism on runtime-sized paths (e.g. dynamic finite-difference Jacobians, most `imageproc` filters). Implies `std` |
 //! | `runtime-dispatch` | no | x86_64: probe the CPU once and use the AVX / AVX-512 kernels when present, rather than only the compile-time target features. Implies `std` |
@@ -298,6 +299,8 @@ pub mod fft;
 pub mod imageproc;
 #[cfg(feature = "interp")]
 pub mod interp;
+#[cfg(feature = "mint")]
+mod mint_interop;
 #[cfg(feature = "nalgebra")]
 mod nalgebra_interop;
 #[cfg(feature = "ode")]

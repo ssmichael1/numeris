@@ -36,6 +36,7 @@ numeris = { version = "0.7", features = ["all"] }
 | `stats` | no | Statistical distributions (10 families) with sampling. Implies `special`. |
 | `complex` | no | `Complex<f32>` / `Complex<f64>` support for all decompositions. |
 | `nalgebra` | no | Conversions between numeris and nalgebra types. |
+| `mint` | no | Conversions to and from [mint](https://docs.rs/mint) types (2–4-dimensional vectors, matrices, quaternions). No-std. See [Matrix](matrix.md#mint-interop). |
 | `serde` | no | Serialize/deserialize all types via serde. Row-major format. |
 | `rayon` | no | Multi-threaded parallelism on runtime-sized paths (dynamic finite-difference Jacobians, most `imageproc` filters). Purely additive; implies `std`. See [Performance](performance.md#parallelism-rayon). |
 | `libm` | baseline | Pure-Rust software float math. Always on as fallback. |
