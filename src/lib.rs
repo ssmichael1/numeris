@@ -23,7 +23,7 @@
 //!
 //! ## Modules
 //!
-//! - [`matrix`] — Fixed-size `Matrix<T, M, N>` with const-generic dimensions.
+//! - [`mod@matrix`] — Fixed-size `Matrix<T, M, N>` with const-generic dimensions.
 //!   Stack-allocated `[[T; M]; N]` column-major storage (matches LAPACK conventions).
 //!   `Matrix::new()` accepts row-major input and transposes internally.
 //!   Includes arithmetic, indexing, norms, block operations, and iteration.

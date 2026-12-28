@@ -19,7 +19,7 @@ const LOCAL_STATS_PAR_MIN_COLS: usize = 8;
 /// Boundary pixels see a clipped window: the mean is taken over only the
 /// portion of the window that intersects the image (a.k.a. "no border
 /// padding" semantics). This differs slightly from a convolution with a
-/// normalized box kernel under [`BorderMode::Replicate`], which extends the
+/// normalized box kernel under [`BorderMode::Replicate`](crate::imageproc::BorderMode::Replicate), which extends the
 /// image with edge values; prefer [`box_blur`](super::box_blur) if you need
 /// that behavior.
 ///
