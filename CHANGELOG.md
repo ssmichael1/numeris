@@ -2,7 +2,7 @@
 
 ## 0.7.2
 
-- Complex SVD and Hermitian eigendecomposition preserve phase information during reduction to real form.
+- Complex SVD and Hermitian eigendecomposition preserve phase information during reduction to real form ([#54](https://github.com/ssmichael1/numeris/pull/54)).
 
 ## 0.7.1
 
