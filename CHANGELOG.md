@@ -5,6 +5,7 @@
 - Real symmetric 3×3 matrices with repeated eigenvalues now retain an orthonormal eigenbasis ([#52](https://github.com/ssmichael1/numeris/pull/52)).
 - Fixed-size inverses through 4×4 now scale the input before forming cofactors and use pivoted LU when the normalized determinant is small ([#53](https://github.com/ssmichael1/numeris/pull/53)).
 - Complex SVD and Hermitian eigendecomposition preserve phase information during reduction to real form ([#54](https://github.com/ssmichael1/numeris/pull/54)).
+- QR, pivoted QR, LU and real Schur use scale-aware tests for small pivots and deflation ([#55](https://github.com/ssmichael1/numeris/pull/55)).
 
 ## 0.7.1
 

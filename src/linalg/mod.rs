@@ -17,7 +17,70 @@ pub use schur::SchurDecomposition;
 pub use svd::SvdDecomposition;
 pub use symmetric_eigen::SymmetricEigen;
 
-use crate::traits::MatrixMut;
+use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};
+use num_traits::{Float, One, Zero};
+
+/// Reference magnitude for relative pivot tests and scaling.
+pub(crate) fn max_abs<T: LinalgScalar>(a: &impl MatrixRef<T>) -> T::Real {
+    let mut scale = T::Real::zero();
+    for j in 0..a.ncols() {
+        for &x in a.col_as_slice(j, 0) {
+            scale = scale.max(x.modulus());
+        }
+    }
+    scale
+}
+
+/// Bring a nonzero matrix to unit scale before forming products or squares.
+/// Split the scale when its reciprocal would overflow (subnormal inputs).
+pub(crate) fn normalize_matrix<T: LinalgScalar>(a: &mut impl MatrixMut<T>) -> T::Real {
+    let scale = max_abs(a);
+    if scale.is_zero() || scale == T::Real::one() {
+        return T::Real::one();
+    }
+    let inv = scale.recip();
+    for j in 0..a.ncols() {
+        let col = a.col_as_mut_slice(j, 0);
+        if inv.is_finite() {
+            crate::simd::scale_in_place_dispatch(col, T::from_real(inv));
+        } else {
+            let factor = T::from_real(scale.sqrt().recip());
+            for x in col {
+                *x = *x * factor * factor;
+            }
+        }
+    }
+    scale
+}
+
+/// Complex division forms the squared modulus of the denominator. If that
+/// square is outside the normal range, bring the denominator near unity
+/// while applying the same scaling to the numerator. Real division needs
+/// no such adjustment and the type test folds away at monomorphization.
+#[inline]
+pub(crate) fn divide<T: LinalgScalar>(a: T, b: T) -> T {
+    if core::any::TypeId::of::<T>() != core::any::TypeId::of::<T::Real>() {
+        let magnitude = b.modulus();
+        if !(magnitude * magnitude).is_normal() && magnitude > T::Real::zero() {
+            let factor = T::from_real(magnitude.sqrt().recip());
+            return (a * factor * factor) / (b * factor * factor);
+        }
+    }
+    a / b
+}
+
+/// Restore the scale of the upper factor only. The packed reflectors
+/// below the diagonal are dimensionless.
+pub(crate) fn restore_upper<T: LinalgScalar>(a: &mut impl MatrixMut<T>, scale: T::Real) {
+    if scale != T::Real::one() {
+        for j in 0..a.ncols() {
+            crate::simd::scale_in_place_dispatch(
+                &mut a.col_as_mut_slice(j, 0)[..=j],
+                T::from_real(scale),
+            );
+        }
+    }
+}
 
 /// Get mutable references to sub-column slices of two different columns
 /// simultaneously.

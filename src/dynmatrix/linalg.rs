@@ -5,12 +5,11 @@ use crate::linalg::cholesky::{
     back_substitute_lt, cholesky_in_place, cholesky_rank1_downdate, cholesky_rank1_update,
     forward_substitute,
 };
-use crate::linalg::hessenberg::hessenberg;
 use crate::linalg::lu::{lu_in_place, lu_solve};
 use crate::linalg::qr::{
     apply_qh_inplace, copy_r, diag_product, form_q, qr_col_pivot_in_place, qr_in_place,
 };
-use crate::linalg::schur::francis_qr;
+use crate::linalg::schur::{extract_eigenvalues, schur_in_place};
 use crate::linalg::svd::{bidiagonal_qr, bidiagonalize};
 use crate::linalg::symmetric_eigen::{
     tridiagonal_qr_no_vecs, tridiagonal_qr_with_vecs, tridiagonalize,
@@ -445,7 +444,7 @@ impl<T: LinalgScalar> DynQr<T> {
             for j in (i + 1)..n {
                 sum = sum - self.qr[(i, j)] * x[j];
             }
-            x[i] = sum / self.qr[(i, i)];
+            x[i] = crate::linalg::divide(sum, self.qr[(i, i)]);
         }
 
         DynVector::from_vec(x)
@@ -652,16 +651,7 @@ impl<T: FloatScalar> DynSchur<T> {
         let mut s = a.clone();
         let mut q = DynMatrix::zeros(n, n);
 
-        if n <= 1 {
-            for i in 0..n {
-                q[(i, i)] = T::one();
-            }
-            return Ok(Self { s, q });
-        }
-
-        hessenberg(&mut s, &mut q);
-        francis_qr(&mut s, &mut q, 30 * n)?;
-
+        schur_in_place(&mut s, &mut q)?;
         Ok(Self { s, q })
     }
 
@@ -682,39 +672,7 @@ impl<T: FloatScalar> DynSchur<T> {
         let n = self.s.nrows();
         let mut re = vec![T::zero(); n];
         let mut im = vec![T::zero(); n];
-        let eps = T::epsilon();
-
-        let mut i = 0;
-        while i < n {
-            if i + 1 < n && self.s[(i + 1, i)].abs() > eps {
-                let a = self.s[(i, i)];
-                let b = self.s[(i, i + 1)];
-                let c = self.s[(i + 1, i)];
-                let d = self.s[(i + 1, i + 1)];
-
-                let half = T::one() / (T::one() + T::one());
-                let tr = (a + d) * half;
-                let det = a * d - b * c;
-                let disc = tr * tr - det;
-
-                if disc >= T::zero() {
-                    let sq = disc.sqrt();
-                    re[i] = tr + sq;
-                    re[i + 1] = tr - sq;
-                } else {
-                    let sq = (T::zero() - disc).sqrt();
-                    re[i] = tr;
-                    re[i + 1] = tr;
-                    im[i] = sq;
-                    im[i + 1] = T::zero() - sq;
-                }
-                i += 2;
-            } else {
-                re[i] = self.s[(i, i)];
-                i += 1;
-            }
-        }
-
+        extract_eigenvalues(&self.s, &mut re, &mut im);
         (re, im)
     }
 }

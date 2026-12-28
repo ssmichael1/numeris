@@ -86,7 +86,7 @@ let ln_det = chol.ln_det();    // log-determinant (stable for large matrices)
 
 ## QR Decomposition
 
-Householder QR:
+The QR and column-pivoted QR routines scale the input before constructing Householder reflectors and restore the original units on `R`. LU tests pivots relative to the largest input magnitude. When solving a system, scale both the matrix and the right-hand side by the same factor.
 
 $$
 A = Q R,
@@ -263,7 +263,7 @@ let vals_only = a.eigenvalues_symmetric().unwrap();
 
 ## Schur Decomposition
 
-Francis double-shift QR on the upper Hessenberg form.
+The solver scales the input before Hessenberg reduction and Francis double-shift QR. It restores the original units on the Schur form. Eigenvalue extraction scales each 2×2 block before evaluating its discriminant.
 
 Produces quasi-upper-triangular `S` with 1×1 (real eigenvalue) and 2×2 (conjugate complex pair) diagonal blocks, and orthogonal `Q` such that
 

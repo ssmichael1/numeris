@@ -26,6 +26,10 @@ pub fn qr_in_place<T: LinalgScalar>(
     assert!(m >= n, "QR decomposition requires M >= N");
     assert_eq!(tau.len(), k, "tau length must equal min(M, N)");
 
+    // Work in units of the largest entry. Comparing a squared norm directly
+    // with epsilon would treat every column smaller than sqrt(eps) as zero.
+    let scale = super::normalize_matrix(a);
+    let tol = T::lepsilon() * <T::Real as num_traits::NumCast>::from(m).unwrap();
     for col in 0..k {
         // Compute the squared norm of the sub-column a[col:m, col]
         // using |v|^2 = v * conj(v) for complex support
@@ -35,7 +39,7 @@ pub fn qr_in_place<T: LinalgScalar>(
             norm_sq = norm_sq + (v * v.conj()).re();
         }
 
-        if norm_sq < T::lepsilon() {
+        if norm_sq <= tol * tol {
             return Err(LinalgError::Singular);
         }
 
@@ -46,10 +50,10 @@ pub fn qr_in_place<T: LinalgScalar>(
         //        for complex, a[col,col] / |a[col,col]| * ||x||
         // This ensures v0 = a + sigma = (a/|a|)(|a| + ||x||) avoids cancellation.
         let alpha = a_col_col.modulus();
-        let sigma = if alpha < T::lepsilon() {
+        let sigma = if alpha.is_zero() {
             T::from_real(norm)
         } else {
-            T::from_real(norm) * (a_col_col / T::from_real(alpha))
+            T::from_real(norm) * super::divide(a_col_col, T::from_real(alpha))
         };
 
         // v[col] = a[col,col] + sigma; rest of v is a[col+1:m, col] (stored in-place)
@@ -94,6 +98,7 @@ pub fn qr_in_place<T: LinalgScalar>(
         *a.get_mut(col, col) = T::zero() - sigma;
     }
 
+    super::restore_upper(a, scale);
     Ok(())
 }
 
@@ -297,7 +302,7 @@ impl<T: LinalgScalar, const M: usize, const N: usize> QrDecomposition<T, M, N> {
             for j in (i + 1)..N {
                 sum = sum - self.qr[(i, j)] * x[j];
             }
-            x[i] = sum / self.qr[(i, i)];
+            x[i] = crate::linalg::divide(sum, self.qr[(i, i)]);
         }
 
         Vector::from_array(x)
@@ -352,6 +357,7 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
         n <= 64,
         "qr_col_pivot_in_place: N must be <= 64 for fixed-size stack storage"
     );
+    let scale = super::normalize_matrix(a);
     for j in 0..n {
         perm[j] = j;
         let col = a.col_as_slice(j, 0);
@@ -392,8 +398,8 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
             norm_sq = norm_sq + (v * v.conj()).re();
         }
 
-        if norm_sq < T::lepsilon() {
-            // Remaining columns are numerically zero — leave tau = 0
+        if norm_sq.is_zero() {
+            // Rank is decided by rank(tol), not an absolute cutoff here.
             tau[col] = T::zero();
             continue;
         }
@@ -402,10 +408,10 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
         let a_col_col = *a.get(col, col);
 
         let alpha = a_col_col.modulus();
-        let sigma = if alpha < T::lepsilon() {
+        let sigma = if alpha.is_zero() {
             T::from_real(norm)
         } else {
-            T::from_real(norm) * (a_col_col / T::from_real(alpha))
+            T::from_real(norm) * super::divide(a_col_col, T::from_real(alpha))
         };
 
         let v0 = a_col_col + sigma;
@@ -451,6 +457,7 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
         // Store -sigma as R diagonal entry
         *a.get_mut(col, col) = T::zero() - sigma;
     }
+    super::restore_upper(a, scale);
 }
 
 /// Rank-revealing QR decomposition with column pivoting.
