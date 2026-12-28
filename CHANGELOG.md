@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Real symmetric 3×3 matrices with repeated eigenvalues now retain an orthonormal eigenbasis ([#52](https://github.com/ssmichael1/numeris/pull/52)).
+
 ## 0.7.1
 
 - **`nalgebra` feature accepts nalgebra 0.33 through 0.35** ([#50](https://github.com/ssmichael1/numeris/pull/50)).
