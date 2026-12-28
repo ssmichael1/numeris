@@ -187,7 +187,7 @@ fn bench_convolve(c: &mut Criterion) {
     group.finish();
 }
 
-/// Head-to-head against rustfft (pure Rust, within ~1.5× of FFTW), complex
+/// Head-to-head against rustfft with reusable scratch, complex
 /// `f64` forward transforms at power-of-two sizes.
 fn bench_vs_rustfft(c: &mut Criterion) {
     use rustfft::FftPlanner;
@@ -211,10 +211,12 @@ fn bench_vs_rustfft(c: &mut Criterion) {
             .map(|z| rustfft::num_complex::Complex::new(z.re, z.im))
             .collect();
         let mut rbuf = rsrc.clone();
+        let mut scratch =
+            vec![rustfft::num_complex::Complex::default(); rfft.get_inplace_scratch_len()];
         group.bench_with_input(BenchmarkId::new("rustfft", n), &n, |b, _| {
             b.iter(|| {
                 rbuf.copy_from_slice(&rsrc);
-                rfft.process(&mut rbuf);
+                rfft.process_with_scratch(&mut rbuf, &mut scratch);
                 std::hint::black_box(&rbuf);
             });
         });

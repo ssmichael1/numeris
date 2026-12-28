@@ -1,12 +1,7 @@
 //! Finite-difference Jacobian: parallel (`rayon`) vs. sequential.
 //!
-//! The bench crate's `par` feature (default on) enables numeris's `rayon`, so
-//! `numeris::optim::finite_difference_jacobian_dyn` runs in parallel above its
-//! internal column threshold. This file also keeps a faithful sequential
-//! re-implementation of the exact same algorithm as an in-binary baseline, so a
-//! single `cargo bench` run shows seq vs. par side by side. Both call an
-//! identical synthetic `f`, so the only difference measured is the column
-//! fan-out. (The convolve bench instead compares via the feature toggle.)
+//! The `par` feature enables the separate parallel API. Both variants call
+//! the same synthetic residual with the same input in one executable.
 //!
 //! Run: `cargo bench -p numeris-bench --bench fd_jacobian`
 //!
@@ -39,26 +34,6 @@ fn make_f(work: usize) -> impl Fn(&DynVector<f64>) -> DynVector<f64> + Sync + Se
     }
 }
 
-/// Faithful sequential re-implementation of `finite_difference_jacobian_dyn`,
-/// used as the baseline (matches the algorithm in `src/optim/dyn_optim.rs`).
-fn fd_jacobian_seq<F: Fn(&DynVector<f64>) -> DynVector<f64>>(f: F, x: &DynVector<f64>) -> Vec<f64> {
-    let sqrt_eps = f64::EPSILON.sqrt();
-    let f0 = f(x);
-    let m = f0.len();
-    let n = x.len();
-    let mut jac = vec![0.0; m * n];
-    for j in 0..n {
-        let h = sqrt_eps * x[j].abs().max(1.0);
-        let mut xp = x.clone();
-        xp[j] += h;
-        let fp = f(&xp);
-        for i in 0..m {
-            jac[j * m + i] = (fp[i] - f0[i]) / h;
-        }
-    }
-    jac
-}
-
 fn bench(c: &mut Criterion) {
     // (dimension, per-eval work) pairs spanning the crossover.
     let cases = [(4usize, 0usize), (16, 4), (64, 4), (256, 8)];
@@ -71,7 +46,7 @@ fn bench(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("seq", &label), &x, |b, x| {
             let f = make_f(work);
-            b.iter(|| std::hint::black_box(fd_jacobian_seq(&f, x)));
+            b.iter(|| std::hint::black_box(numeris::optim::finite_difference_jacobian_dyn(&f, x)));
         });
 
         // The parallel variant only exists when numeris's `rayon` feature is on

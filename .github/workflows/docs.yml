@@ -8,8 +8,7 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
-      - 'docs/requirements.txt'
-      - 'docs/examples/**'
+      - 'bench/results.csv'
 
 permissions:
   contents: read
@@ -30,6 +29,7 @@ jobs:
         with:
           targets: thumbv7em-none-eabi
       - run: pip install -r docs/requirements.txt
+      - run: python docs/examples/performance.py
       - run: python docs/examples/gen_plots.py
       - run: mkdocs build --strict
       - run: python tests/check_docs.py

@@ -1,4 +1,4 @@
-site_name: numeris
+site_name: Numeris
 site_description: Pure-Rust numerical algorithms library — no-std compatible, SciPy-inspired scope
 site_url: https://numeris-rs.dev/
 repo_url: https://github.com/ssmichael1/numeris
@@ -7,18 +7,20 @@ copyright: MIT License
 
 theme:
   name: material
+  logo: assets/numeris.svg
+  favicon: assets/numeris.svg
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: blue grey
-      accent: blue grey
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: blue grey
-      accent: blue grey
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -79,6 +81,10 @@ markdown_extensions:
       generic: true
   - tables
   - attr_list
+  - md_in_html
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - def_list
   - toc:
       permalink: true
@@ -96,6 +102,7 @@ extra_css:
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
 
 extra_javascript:
+  - javascripts/surface.js
   - javascripts/katex.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js

@@ -93,52 +93,28 @@ fn matmul_6x6(c: &mut Criterion) {
     g.finish();
 }
 
-fn matmul_dyn_50(c: &mut Criterion) {
-    let mut g = c.benchmark_group("matmul_dyn_50x50");
-
-    g.bench_function("numeris", |b| {
-        let a = numeris::DynMatrix::from_fn(50, 50, |i, j| (i * 50 + j + 1) as f64);
-        let m = numeris::DynMatrix::from_fn(50, 50, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.bench_function("nalgebra", |b| {
-        let a = nalgebra::DMatrix::from_fn(50, 50, |i, j| (i * 50 + j + 1) as f64);
-        let m = nalgebra::DMatrix::from_fn(50, 50, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(50, 50, |i, j| (i * 50 + j + 1) as f64);
-        let m = faer::Mat::from_fn(50, 50, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.finish();
-}
-
-fn matmul_dyn_200(c: &mut Criterion) {
-    let mut g = c.benchmark_group("matmul_dyn_200x200");
-
-    g.bench_function("numeris", |b| {
-        let a = numeris::DynMatrix::from_fn(200, 200, |i, j| (i * 200 + j + 1) as f64);
-        let m = numeris::DynMatrix::from_fn(200, 200, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.bench_function("nalgebra", |b| {
-        let a = nalgebra::DMatrix::from_fn(200, 200, |i, j| (i * 200 + j + 1) as f64);
-        let m = nalgebra::DMatrix::from_fn(200, 200, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(200, 200, |i, j| (i * 200 + j + 1) as f64);
-        let m = faer::Mat::from_fn(200, 200, |i, j| (i + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
-    });
-
-    g.finish();
+fn matmul_dynamic(c: &mut Criterion) {
+    for n in [50, 100, 200, 500, 1000] {
+        let mut g = c.benchmark_group(format!("matmul_dyn_{n}x{n}"));
+        if n >= 500 {
+            g.sampling_mode(criterion::SamplingMode::Flat);
+        }
+        let left = |i: usize, j: usize| (i * n + j + 1) as f64;
+        let right = |i: usize, j: usize| (i + j + 1) as f64;
+        macro_rules! multiply {
+            ($name:literal, $ty:ty) => {
+                g.bench_function($name, |b| {
+                    let a = <$ty>::from_fn(n, n, left);
+                    let m = <$ty>::from_fn(n, n, right);
+                    b.iter(|| std::hint::black_box(&a) * std::hint::black_box(&m))
+                });
+            };
+        }
+        multiply!("numeris", numeris::DynMatrix<f64>);
+        multiply!("nalgebra", nalgebra::DMatrix<f64>);
+        multiply!("faer", faer::Mat<f64>);
+        g.finish();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -298,21 +274,35 @@ fn cholesky_6x6(c: &mut Criterion) {
 // QR decomposition
 // ---------------------------------------------------------------------------
 
+// Strict diagonal dominance guarantees full rank at both benchmark sizes.
+fn full_rank(i: usize, j: usize) -> f64 {
+    let value = ((i * 31 + j * 17 + i * j * 7) % 23) as f64 - 11.0;
+    if i == j {
+        value + 80.0
+    } else {
+        value
+    }
+}
+
+fn rank_two(i: usize, j: usize) -> f64 {
+    ((i + 1) * 10 + j + 1) as f64
+}
+
 fn qr_4x4(c: &mut Criterion) {
     let mut g = c.benchmark_group("qr_4x4");
 
     g.bench_function("numeris", |b| {
-        let a = numeris::Matrix4::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = numeris::Matrix4::from_fn(full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
     g.bench_function("nalgebra", |b| {
-        let a = nalgebra::Matrix4::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = nalgebra::Matrix4::from_fn(full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
     g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(4, 4, |i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = faer::Mat::from_fn(4, 4, full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
@@ -323,17 +313,17 @@ fn qr_6x6(c: &mut Criterion) {
     let mut g = c.benchmark_group("qr_6x6");
 
     g.bench_function("numeris", |b| {
-        let a = numeris::Matrix6::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = numeris::Matrix6::from_fn(full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
     g.bench_function("nalgebra", |b| {
-        let a = nalgebra::Matrix6::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = nalgebra::Matrix6::from_fn(full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
     g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(6, 6, |i, j| ((i + 1) * 10 + j + 1) as f64);
+        let a = faer::Mat::from_fn(6, 6, full_rank);
         b.iter(|| std::hint::black_box(&a).qr())
     });
 
@@ -344,46 +334,52 @@ fn qr_6x6(c: &mut Criterion) {
 // SVD
 // ---------------------------------------------------------------------------
 
-fn svd_4x4(c: &mut Criterion) {
-    let mut g = c.benchmark_group("svd_4x4");
-
-    g.bench_function("numeris", |b| {
-        let a = numeris::Matrix4::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd())
-    });
-
-    g.bench_function("nalgebra", |b| {
-        let a = nalgebra::Matrix4::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd(true, true))
-    });
-
-    g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(4, 4, |i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd())
-    });
-
-    g.finish();
+fn svd(c: &mut Criterion) {
+    // Concrete sizes let nalgebra select its fixed-size SVD implementation.
+    macro_rules! compare {
+        ($n:literal, $case:literal, $input:ident) => {{
+            let mut g = c.benchmark_group(format!("svd_{0}x{0}_{1}", $n, $case));
+            let a = numeris::Matrix::<f64, $n, $n>::from_fn($input);
+            assert!(a.svd().is_ok());
+            g.bench_function("numeris", |b| b.iter(|| std::hint::black_box(&a).svd()));
+            let m = nalgebra::SMatrix::<f64, $n, $n>::from_fn($input);
+            g.bench_function("nalgebra", |b| {
+                b.iter(|| std::hint::black_box(&m).svd(true, true))
+            });
+            let m = faer::Mat::from_fn($n, $n, $input);
+            g.bench_function("faer", |b| b.iter(|| std::hint::black_box(&m).svd()));
+        }};
+    }
+    compare!(4, "full", full_rank);
+    compare!(6, "full", full_rank);
+    compare!(4, "rank2", rank_two);
+    compare!(6, "rank2", rank_two);
 }
 
-fn svd_6x6(c: &mut Criterion) {
-    let mut g = c.benchmark_group("svd_6x6");
-
+fn spectral(c: &mut Criterion) {
+    // I + uu^T has a repeated eigenvalue of 1.
+    let entry = |i: usize, j: usize| ((i + 1) * (j + 1) + usize::from(i == j)) as f64;
+    let mut g = c.benchmark_group("eigen_symmetric_3x3");
+    let a = numeris::Matrix3::from_fn(entry);
     g.bench_function("numeris", |b| {
-        let a = numeris::Matrix6::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd())
+        b.iter(|| std::hint::black_box(&a).eig_symmetric().unwrap())
     });
-
+    let a = nalgebra::Matrix3::from_fn(entry);
     g.bench_function("nalgebra", |b| {
-        let a = nalgebra::Matrix6::from_fn(|i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd(true, true))
+        b.iter(|| std::hint::black_box(&a).symmetric_eigen())
     });
-
+    let a = faer::Mat::from_fn(3, 3, entry);
     g.bench_function("faer", |b| {
-        let a = faer::Mat::from_fn(6, 6, |i, j| ((i + 1) * 10 + j + 1) as f64);
-        b.iter(|| std::hint::black_box(&a).svd())
+        b.iter(|| std::hint::black_box(&a).self_adjoint_eigen(faer::Side::Lower))
     });
-
     g.finish();
+    let mut g = c.benchmark_group("schur_6x6");
+    let a = numeris::Matrix6::from_fn(full_rank);
+    g.bench_function("numeris", |b| {
+        b.iter(|| std::hint::black_box(&a).schur().unwrap())
+    });
+    let a = nalgebra::Matrix6::from_fn(full_rank);
+    g.bench_function("nalgebra", |b| b.iter(|| std::hint::black_box(&a).schur()));
 }
 
 // ---------------------------------------------------------------------------
@@ -482,8 +478,7 @@ criterion_group!(
     benches,
     matmul_4x4,
     matmul_6x6,
-    matmul_dyn_50,
-    matmul_dyn_200,
+    matmul_dynamic,
     dot_100,
     lu_4x4,
     lu_6x6,
@@ -492,8 +487,8 @@ criterion_group!(
     cholesky_6x6,
     qr_4x4,
     qr_6x6,
-    svd_4x4,
-    svd_6x6,
+    svd,
+    spectral,
     inverse_4x4,
     inverse_6x6,
     eigen_symmetric_4x4,

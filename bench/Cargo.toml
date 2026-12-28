@@ -42,3 +42,8 @@ harness = false
 [[bench]]
 name = "fft"
 harness = false
+
+[[bench]]
+name = "interop"
+harness = false
+required-features = ["numeris/nalgebra-034"]

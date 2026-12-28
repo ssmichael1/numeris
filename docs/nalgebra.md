@@ -8,13 +8,13 @@ through a view or transfer ownership of a dynamic buffer.
 ## Choose your adapter
 
 Match the Numeris feature to the nalgebra version already in your project.
-You only need the trait in the last column when borrowing Numeris storage as a nalgebra view.
+To borrow Numeris storage as a nalgebra view, import the matching trait from `numeris`.
 
-| Your nalgebra version | Numeris feature | View trait |
+| nalgebra | Feature | View trait |
 |---|---|---|
-| 0.35 | `nalgebra-035` or `nalgebra` | `numeris::NalgebraView035` |
-| 0.34 | `nalgebra-034` | `numeris::NalgebraView034` |
-| 0.33 | `nalgebra-033` | `numeris::NalgebraView033` |
+| 0.35 | `nalgebra-035` or `nalgebra` | `NalgebraView035` |
+| 0.34 | `nalgebra-034` | `NalgebraView034` |
+| 0.33 | `nalgebra-033` | `NalgebraView033` |
 
 !!! tip "Upgrading to Numeris 0.7.2"
     The `nalgebra` feature now selects 0.35. If your project uses 0.33 or 0.34,
@@ -52,6 +52,9 @@ The same functions accept dynamic matrices and mutable submatrix views with
 contiguous columns (row stride `U1`). Gaps between columns are fine.
 See [in-place factorization](linalg.md#in-place-factorization) for the
 scratch space and output layout of each algorithm.
+
+See [measured costs for nalgebra matrices](performance.md#nalgebra-interoperability)
+for in-place factorization, views, copies and buffer transfers.
 
 ## Borrow Numeris data in nalgebra
 

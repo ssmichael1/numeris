@@ -1,9 +1,42 @@
-# Benchmark Results
+# Benchmark measurements
+
+For current measurements, see the [performance guide](../docs/performance.md) and [Criterion medians and confidence intervals](results.csv).
+
+## Refresh the snapshot
+
+Run these commands from the repository root with the documentation dependencies installed.
+Use a new output directory each time. Keep the raw Criterion JSON alongside the run logs
+and Cargo.lock so the environment and individual samples can be audited.
+
+```sh
+sh bench/measure.sh "$PWD/target/measurements"
+python3 bench/collect.py target/measurements > target/measurements.csv
+```
+
+Check the benchmark IDs and confidence intervals before replacing the snapshot.
+The collector verifies each median against the 30 iteration-normalized sample times.
+The CSV records nanoseconds. The named baselines are `seq` (Rayon off), `par`
+(eight workers, including both Jacobian variants) and `adapter` (interop only).
+
+```sh
+cp target/measurements.csv bench/results.csv
+python3 docs/examples/performance.py --write
+python3 docs/examples/gen_plots.py
+mkdocs build --strict
+```
+
+Update the CPU, library revisions, compiler, flags, thread counts and interpretation
+in both the README and the performance guide. CI runs the table generator without
+`--write` to catch stale values. The same CSV drives the three performance plots.
+
+## Archive
+
+The following measurements used older code and configurations.
 
 Platform: Apple Silicon (aarch64, NEON), Rust stable, `cargo bench`
 Date: 2026-03-21
 
-## Current Results (v0.5.6)
+## Historical results (v0.5.6)
 
 Optimizations applied (cumulative):
 1. 4-accumulator dot product, cascading matmul bottom-edge micro-kernels, Cholesky left-looking column-AXPY, AXPY small-size threshold

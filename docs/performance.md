@@ -1,215 +1,282 @@
 # Performance
 
-numeris achieves competitive performance via SIMD intrinsics, register-blocked micro-kernels, and direct formulas for small sizes.
+## Benchmark results
 
-## SIMD Architecture
+On an Apple M3, Numeris had the shortest median time for **4×4 QR** and
+**50×50 matrix multiplication**. nalgebra was fastest for the **4×4 inverse**,
+and faer led at **1000×1000 multiplication**. Choose the operation and size
+closest to your workload. Small differences can change with compiler settings
+and system load.
 
-SIMD is **always-on** for `f32` and `f64` — no feature flag needed. By default dispatch selects the widest available ISA at compile time via `#[cfg(target_feature)]`; the optional [`runtime-dispatch`](simd.md#runtime-dispatch) feature adds a one-time CPU probe on x86_64. Integer and complex types fall back to scalar loops via `TypeId` dispatch, with zero runtime overhead (dead-code eliminated at monomorphization).
+These are single-threaded `f64` measurements unless stated otherwise. Times
+are medians of 30 Criterion samples, including the cost of returning the API
+result. Lower times are better. A dash means the harness omits that case.
+[Run details and reproduction](#reproduce-the-results) include the exact
+library versions and how the development adapter was tested.
 
-| Architecture | ISA | f64 tile (MR×NR) | f32 tile (MR×NR) |
-|---|---|---|---|
-| aarch64 | NEON (128-bit) | 8×4 | 8×4 |
-| x86_64 | SSE2 (128-bit) | 4×4 | 8×4 |
-| x86_64 | AVX + FMA (256-bit) | 8×4 | 16×4 |
-| x86_64 | AVX-512 (512-bit) | 16×4 | 32×4 |
-| other | scalar fallback | 4×4 | 4×4 |
+## Fixed-size linear algebra
 
-AVX and AVX-512 require compile-time opt-in:
+![Grouped bars comparing median latency of four 6×6 operations in Numeris, nalgebra and faer](includes/plot_bench_fixed.svg)
 
-```bash
-RUSTFLAGS="-C target-cpu=native" cargo build --release
-# or explicitly:
-RUSTFLAGS="-C target-feature=+avx2,+fma" cargo build --release          # AVX tier
-RUSTFLAGS="-C target-feature=+avx2,+fma,+avx512f" cargo build --release # AVX-512 tier
-```
+Numeris and nalgebra use compile-time dimensions. faer uses runtime-sized
+matrices even at these sizes. Input construction happens before timing.
+These measurements compare the public calls, including any allocations
+and result handling. They cannot isolate arithmetic throughput.
 
-SSE2 (x86_64) and NEON (aarch64) are always-on baselines.
+<!-- bench:fixed -->
 
-### Runtime dispatch
+| Operation | Numeris | nalgebra | faer |
+| --- | ---: | ---: | ---: |
+| Multiply 4×4 | 6.32 ns | 4.85 ns | 59.7 ns |
+| Multiply 6×6 | 17.6 ns | 18.4 ns | 85.9 ns |
+| LU 4×4 | 29.6 ns | 16.5 ns | 221 ns |
+| LU 6×6 | 78.7 ns | 68.7 ns | 302 ns |
+| Cholesky 4×4 | 6.3 ns | 11.5 ns | 137 ns |
+| Cholesky 6×6 | 31.3 ns | 39.8 ns | 182 ns |
+| QR 4×4 | 46.7 ns | 94.9 ns | 310 ns |
+| QR 6×6 | 185 ns | 219 ns | 466 ns |
+| Inverse 4×4 | 32.6 ns | 22.2 ns | — |
+| Inverse 6×6 | 152 ns | 121 ns | — |
+| Symmetric eigen 4×4 | 159 ns | 198 ns | 568 ns |
+| Symmetric eigen 6×6 | 284 ns | 540 ns | 1.07 µs |
+| Symmetric eigen 3×3, repeated | 40.6 ns | 119 ns | 530 ns |
+| Real Schur 6×6 | 1.23 µs | 1.52 µs | — |
 
-For a binary built once and run on many machines, the optional **`runtime-dispatch`** feature
-(x86_64, implies `std`) compiles every tier in and picks the widest one the running CPU supports by
-a one-time cached probe; the compile-time flags above become a floor it can only raise. The AVX
-tier requires FMA (its multiply-adds are fused). Full details, tier-by-tier notes, and the design
-rationale are on the [SIMD & Runtime Dispatch](simd.md) page.
+<!-- /bench -->
 
-## Matrix Multiply Micro-Kernels
+The 3×3 symmetric case uses a matrix with a repeated eigenvalue. QR and
+Schur use dense, strictly diagonally dominant inputs. For fixed inverses
+through 4×4, the measured revision scales the input before computing cofactors
+and can fall back to pivoted LU for small normalized determinants.
 
-The matmul micro-kernels are inspired by [nano-gemm](https://github.com/sarah-quinones/nano-gemm) and [faer](https://github.com/sarah-quinones/faer-rs) (Sarah Quinones). Each kernel:
+### SVD and input rank
 
-1. Tiles the output matrix into MR×NR panels
-2. Loads A and B into SIMD registers
-3. Accumulates the full k-sum into MR×NR SIMD accumulators (never reading/writing C in the inner loop)
-4. Writes the tile to C exactly once
+The original SVD input was a sum of a row term and a column term. Its
+rank is two for both sizes. The full-rank cases use the same diagonally
+dominant inputs as QR. All three libraries compute singular vectors.
 
-This reduces memory traffic by O(n) compared to a naive C-read-per-k implementation. The k-loop is cache-blocked at KC=256 elements for L1 cache locality.
+<!-- bench:svd -->
 
-```
-For each (block_i, block_j) tile of C:
-  accum[0..MR*NR] = 0
-  for k = 0..K:
-    load A[block_i..block_i+MR, k] into MR SIMD vectors
-    load B[k, block_j..block_j+NR] into NR scalars
-    for row in 0..MR: accum[row*NR..] += A_row * B_col
-  store accum → C[block_i..block_i+MR, block_j..block_j+NR]
-```
+| Operation | Numeris | nalgebra | faer |
+| --- | ---: | ---: | ---: |
+| SVD 4×4, full rank | 732 ns | 861 ns | 1.65 µs |
+| SVD 4×4, rank two | 405 ns | 462 ns | 1.26 µs |
+| SVD 6×6, full rank | 2.16 µs | 2.43 µs | 3.62 µs |
+| SVD 6×6, rank two | 496 ns | 930 ns | 1.84 µs |
 
-## Optimizations Applied
+<!-- /bench -->
 
-- **Direct formulas** for N ≤ 4: `inverse()` and `det()` use adjugate-based closed-form expressions, bypassing LU decomposition entirely.
-- **Unrolled LU/Cholesky** for N ≤ 6: direct `data[col][row]` array indexing eliminates trait dispatch in inner loops.
-- **AXPY SIMD**: LU elimination, QR Householder, SVD bidiagonalization, and Hessenberg reduction all use `axpy_neg_dispatch` on contiguous column slices.
-- **4-accumulator dot product**: reduces dependency chains in the dot product inner loop.
+## Dynamic matrices
 
-## Benchmark Results
+All three libraries use heap-backed matrices and allocate the multiplication
+result. The top panel uses logarithmic axes. The lower panel divides each
+time by the Numeris time at that size. Below 1 means faster than Numeris.
 
-Platform: Apple Silicon M-series (aarch64 NEON), Rust stable.
+![Matrix multiplication time and ratio to Numeris across five square sizes](includes/plot_bench_scaling.svg)
 
-Compared against nalgebra 0.34 and faer 0.24. Run `cargo bench -p numeris-bench --bench comparison` from the repository root for the matrix comparisons.
+<!-- bench:dynamic -->
 
-| Benchmark | numeris | nalgebra | faer | Winner |
-|---|---|---|---|---|
-| matmul 4×4 | **4.9 ns** | 4.9 ns | 58 ns | ~tie |
-| matmul 6×6 | **13.4 ns** | 20.0 ns | 87 ns | numeris |
-| matmul 50×50 (dyn) | **5.76 µs** | 6.63 µs | 6.3 µs | numeris |
-| matmul 200×200 (dyn) | 369 µs | 361 µs | **193 µs** | faer |
-| dot 100 (dyn) | **11.6 ns** | 14.5 ns | — | numeris |
-| LU 4×4 | 33.2 ns | **28.2 ns** | 203 ns | nalgebra |
-| LU 6×6 | 84.7 ns | **82.1 ns** | 292 ns | nalgebra |
-| LU 50×50 (dyn) | 8.4 µs | **7.5 µs** | 7.7 µs | nalgebra |
-| Cholesky 4×4 | 25.2 ns | **11.8 ns** | 139 ns | nalgebra |
-| Cholesky 6×6 | 70.7 ns | **39.6 ns** | 186 ns | nalgebra |
-| QR 4×4 | **46.4 ns** | 90.6 ns | 303 ns | numeris |
-| QR 6×6 | **85.5 ns** | 207.9 ns | 445 ns | numeris |
-| SVD 4×4 | **299 ns** | 461 ns | 1278 ns | numeris |
-| SVD 6×6 | 1171 ns | **925 ns** | 1858 ns | nalgebra |
-| Inverse 4×4 | 27.6 ns | **23.3 ns** | — | nalgebra |
-| Inverse 6×6 | 163 ns | **127 ns** | — | nalgebra |
-| Eigen sym 4×4 | **165 ns** | 201 ns | 578 ns | numeris |
-| Eigen sym 6×6 | **287 ns** | 528 ns | 1088 ns | numeris |
+| Operation | Numeris | nalgebra | faer |
+| --- | ---: | ---: | ---: |
+| Multiply 50×50 | 5.42 µs | 6.03 µs | 6.08 µs |
+| Multiply 100×100 | 40.2 µs | 41.4 µs | 42 µs |
+| Multiply 200×200 | 302 µs | 293 µs | 298 µs |
+| Multiply 500×500 | 4.88 ms | 4.63 ms | 4.58 ms |
+| Multiply 1000×1000 | 44.2 ms | 38.8 ms | 36.4 ms |
+| LU 50×50 | 7.88 µs | 7.73 µs | 7.39 µs |
+| Dot product, length 100 | 16.1 ns | 11.8 ns | — |
 
-### Summary
+<!-- /bench -->
 
-- **numeris wins**: matmul 6×6 (1.5×), QR (2×), SVD 4×4 (1.5×), symmetric eigendecomposition (1.2–1.8×), dot product, matmul 50×50
-- **nalgebra wins**: Cholesky, LU, inverse, SVD 6×6 — Cholesky gap is a measurement artifact (see below)
-- **faer wins**: large dynamic matmul (200×200) — A+B packing, cache-aware blocking
-- faer has high overhead at small sizes due to dynamic dispatch / runtime machinery
-- matmul 4×4: dead heat with nalgebra (4.9 ns each)
+See [SIMD and matrix multiply kernels](simd.md#matrix-multiply-micro-kernels)
+for the implementation and [embedded targets](no-std.md) for memory
+requirements. Timings on this desktop CPU do not predict microcontroller latency.
 
-!!! note "Cholesky benchmark artifact"
-    The ~2× Cholesky gap is a **measurement artifact**, not a real performance difference. Micro-benchmarking shows raw computation is within 4% of nalgebra. The gap comes from Criterion's `black_box` reading `Result<CholeskyDecomposition, LinalgError>` byte-by-byte (48 `ldrb` instructions) vs nalgebra's `Option<Cholesky>` using word-sized `ldr` (17 instructions).
+## nalgebra interoperability
 
-## Remaining Opportunities
+!!! note "Development adapter"
+    This section uses the local 0.7.2 development adapter for nalgebra 0.34.
+    The other sections use the main-branch revision below. The adapter examples
+    require the [version-specific features](nalgebra.md#choose-your-adapter).
 
-- **Large matmul**: A-panel packing + larger tile sizes could close the remaining ~2× gap with faer
-- **SVD 6×6**: 27% behind nalgebra — likely dominated by Givens rotations in bidiagonal QR
-- **LU**: small margin behind nalgebra — possibly similar `Result` vs `Option` artifact
+### Factor an existing nalgebra matrix
+
+Both paths start with identical 64×64 `nalgebra::DMatrix<f64>` data.
+Criterion prepares a fresh clone before each iteration and drops the
+returned factors after timing. Numeris writes into the supplied matrix
+and reuses caller-provided LU permutation and QR coefficient buffers.
+nalgebra returns its native decomposition objects. Neither path converts
+the input to another matrix type.
+
+<!-- bench:adapter -->
+
+| 64×64 factorization | Numeris in place | nalgebra native |
+| --- | ---: | ---: |
+| Cholesky | 10.1 µs | 10.5 µs |
+| LU | 14.5 µs | 16 µs |
+| QR | 23.5 µs | 35.3 µs |
+
+<!-- /bench -->
+
+Before timing, the harness checks Cholesky and QR reconstruction, QR
+orthogonality and an LU solve residual on the same input.
+
+### Borrow, transfer or copy
+
+[Borrow a view](nalgebra.md#borrow-numeris-data-in-nalgebra) to keep the
+original owner. Move an owned matrix to hand off its allocation. Copy a
+reference when you need two independent matrices.
+
+<!-- bench:storage -->
+
+| Matrix | Borrow a view | Move both ways | Copy once |
+| --- | ---: | ---: | ---: |
+| 64×64 | 0.685 ns | 6.46 ns | 476 ns |
+| 512×512 | 0.728 ns | 9.72 ns | 32.8 µs |
+
+<!-- /bench -->
+
+The view case creates only the descriptor. The move case sends the **same
+buffer** from Numeris to nalgebra and back. The copy case constructs and
+drops one owned nalgebra matrix from a Numeris reference. These are different
+tasks. The harness verifies pointer identity for the view and both moves.
+At nanosecond scales, loop and optimization barriers contribute to the timing.
 
 ## FFT
 
-The `fft` module's `DynFft` tier deinterleaves into structure-of-arrays re/im buffers and runs
-radix-4 butterflies (plus one trailing radix-2 stage) through the same per-ISA SIMD kernel
-macros as the element-wise ops; the no-alloc fixed tier stays scalar (small `N`, no scratch).
-Bluestein (arbitrary /
-prime lengths) runs its inner power-of-two transforms on the same SIMD core. Real transforms
-are half-size in both directions; 1D and 2D FFT convolution pad to a power of two and use the
-real plans; the 2D row pass runs on a cache-blocked transposed copy so both passes are
-contiguous.
+The complex forward comparison uses `f64`, one thread and identical inputs.
+Plans and scratch buffers are prepared once. Each iteration copies the input
+into a working buffer and runs the transform. The ratio is Numeris time divided
+by rustfft time. A value above 1 means rustfft finished first.
 
-Apple Silicon (aarch64, NEON), `f64`, `cargo bench -p numeris-bench --bench fft`, single
-thread. Measured on a busy machine, so treat the absolute times as approximate — the ratios
-are what the optimizations bought relative to the first landing (gather/scatter 2D, scalar
-Bluestein, full-length real inverse, Bluestein-at-exact-length convolution):
+<!-- bench:fft -->
 
-| Transform | Size | Time | vs. first landing |
-|---|---|---|---|
-| `DynFft` forward, power of two | 1024 | ~3.5 µs | 1.4× |
-| `DynFft` forward, power of two | 4096 | ~16 µs | 1.6× |
-| `DynFft` forward, power of two | 65536 | ~0.34 ms | 3.3× |
-| `DynFft` forward, `f32` | 65536 | ~0.22 ms | 4.1× |
-| `DynFft` inverse (conj folded into copies) | 1024 | ~3.5 µs | 1.8× |
-| `DynFft` Bluestein (prime) | 1009 | ~17 µs | 3.6× |
-| `DynFft` Bluestein (prime) | 4093 | ~74 µs | 4.1× |
-| `DynRealFft` forward | 65536 | ~0.34 ms | 2.2× |
-| `DynRealFft` inverse (half-size) | 65536 | ~0.35 ms | 3.5× |
-| `fft_convolve` | 4096 ∗ 512 | ~0.17 ms | 11× |
-| `fft_convolve` | 10000 ∗ 1000 | ~0.35 ms | 12× |
-| `DynFft2` forward (sequential) | 512² | ~3.3 ms | 1.4× |
-| `DynFft2` forward (sequential) | 1024² | ~16 ms | 1.6× |
-| `DynRealFft2` forward (sequential) | 1024² | ~9 ms | — |
+| Samples | Numeris | rustfft | Time ratio |
+| --- | ---: | ---: | ---: |
+| 1,024 | 3.51 µs | 2.52 µs | 1.39× |
+| 4,096 | 16.5 µs | 12.5 µs | 1.31× |
+| 65,536 | 344 µs | 312 µs | 1.10× |
 
-A prime length costs roughly 4–5× the next power of two (two length-`≥ 2N` transforms plus
-the chirp multiplies), so pad to a power of two when you control the length — `fft_convolve`
-and `fft_convolve2d` do this for you.
+<!-- /bench -->
 
-Head-to-head with [rustfft](https://docs.rs/rustfft) (pure Rust, autotuned mixed-radix with
-hand-written AVX/NEON codelets; generally within ~1.5× of FFTW), same machine, complex `f64`
-forward, `cargo bench -p numeris-bench --bench fft -- fft_vs_rustfft`:
+### Other transforms
 
-| Size | numeris `DynFft` | rustfft | Ratio |
-|---|---|---|---|
-| 1024 | ~3.5 µs | ~2.7 µs | 1.3× |
-| 4096 | ~16 µs | ~13 µs | 1.2× |
-| 65536 | ~0.34 ms | ~0.33 ms | 1.0× |
+The fixed-size path runs without a heap. The dynamic transforms reuse their
+plans. The convolution cases time the complete `fft_convolve` call on two
+input lengths, including allocation and planning.
 
-At cache-resident sizes the remaining gap is per-stage overhead (rustfft fuses more stages
-per sweep and skips the explicit bit-reversal); at sizes that stream from L2 the two are
-memory-bound and level. Relative to FFTW itself (not measured here), expect a gap of
-roughly 1.5–2× at cache-resident sizes. numeris does not chase the last 20–30% for the
-reason the [design notes](design-fft.md) give: codelet-style specialization would not run
-on the no-alloc fixed tier, and the runtime tier is already a constant factor from the best.
+<!-- bench:transforms -->
 
-## No-std Performance
+| Numeris operation | Median |
+| --- | ---: |
+| Fixed complex forward, 1024 | 11.3 µs |
+| Complex forward, 65,536 (f32) | 215 µs |
+| Complex inverse, 65,536 | 344 µs |
+| Bluestein, 1009 | 17.2 µs |
+| Bluestein, 4093 | 74.8 µs |
+| Real forward, 65,536 | 352 µs |
+| Real inverse, 65,536 | 348 µs |
+| Convolution, 4096 × 512 | 147 µs |
+| Convolution, 10,000 × 1000 | 300 µs |
 
-On embedded targets with no hardware FPU, float operations fall back to the `libm` software implementation. Performance in this mode is entirely determined by the target's ALU throughput — SIMD code paths are not compiled for targets without SIMD (the `TypeId` dispatch compiles down to scalar loops).
+<!-- /bench -->
+
+[Choose a transform](fft.md#choose-a-transform) based on input type,
+dimensions and available memory. The following section covers 2D FFTs.
 
 ## Parallelism (`rayon`)
 
-SIMD parallelizes *within* a core (vector lanes); the optional **`rayon`** feature parallelizes *across* cores (threads). The two are orthogonal and compose — each worker thread still runs the SIMD kernels. Parallelism is **opt-in** because [rayon](https://docs.rs/rayon) requires `std` and a thread pool, which the no-std / embedded baseline cannot assume:
+Enable `rayon` to distribute independent work across CPU cores. It requires
+`std`. SIMD still operates within each worker.
 
 ```toml
-numeris = { version = "0.7", features = ["rayon"] }   # implies std
+numeris = { version = "0.7", features = ["rayon"] }
 ```
-
-!!! note "MSRV"
-    The `rayon` feature pulls in the rayon crate (Rust ≥ 1.80) — well below the crate's MSRV of **1.89**, so the feature does not raise it.
-
-The feature is **purely additive**: builds without it are byte-for-byte unchanged, and the signatures are unconstrained (the `Send + Sync` element requirement is carried by a marker bound that is empty unless `rayon` is enabled, and is satisfied automatically by `f32` / `f64`).
-
-### What is parallelized
-
-Only heap-backed, runtime-sized paths with **independent, disjoint output columns** — never small fixed-size `Matrix` ops (thread dispatch would dwarf the work) and never order-sensitive reductions (which would sacrifice reproducibility):
-
-| Area | Routines | Axis |
-|---|---|---|
-| `optim` | `finite_difference_jacobian_dyn_par`, `finite_difference_gradient_dyn_par` | columns = independent function evaluations |
-| `imageproc` separable convolution | `convolve2d_separable` / `_into`, `gaussian_blur` / `_into`, `box_blur`, `unsharp_mask`, `laplacian_of_gaussian`, `canny`, Harris / Shi-Tomasi corners, DoG, Gaussian pyramid | bands of output columns (each band's vertical + horizontal pass on a per-worker scratch slab) |
-| `imageproc` rank/median | `rank_filter`, `percentile_filter`, `median_filter` | output columns (quickselect per pixel) |
-| `imageproc` geometric/stats | `resize_bilinear`, `local_mean` / `local_variance` / `local_stddev`, `adaptive_threshold` | output columns |
-| `imageproc` morphology | `dilate` / `erode`, `opening` / `closing`, `max`/`min_filter`, gradient, top-hat, black-hat | output columns (horizontal pass via transpose) |
-| `fft` 2D | `DynFft2` / `DynRealFft2` (hence `fft_convolve2d` / `fft_correlate2d`) | columns of each pass — independent 1D transforms sharing one read-only plan, one `DynFftScratch` per worker; row pass via a blocked transpose (also banded in parallel). A single 1D FFT is never multithreaded. |
-
-The `optim` parallel routines are **separate `_par` functions** (e.g. `finite_difference_jacobian_dyn_par`) requiring `Fn + Sync + Send`, rather than a feature-gated change to the sequential `finite_difference_jacobian_dyn` (which keeps its `FnMut` signature). This keeps the feature purely additive — enabling `rayon` anywhere in a dependency tree never alters an existing signature. The `imageproc` routines take no user closure, so they parallelize in place (the element-type `Send + Sync` requirement is invisible for `f32`/`f64`).
-
-### Determinism and gating
-
-- **Deterministic results.** Each worker writes a disjoint slice of the output, so the result is identical regardless of thread count. (Parallel *reductions*, where summation order would change the floating-point answer, are intentionally not used.)
-- **Work-aware gating.** Each routine decides whether to fan out based on *total work* (e.g. `nrows · ncols · kernel_size`), not raw column count — so a small image, or a cheap operation on a medium image, stays sequential and never pays thread-dispatch overhead. The crossover that matters is the cost of the work, not its shape.
-- **Core-count aware.** The work threshold scales with `rayon::current_num_threads()`: more cores need more total work to amortize the extra coordination (and more chunks to feed), so a 2-core laptop parallelizes smaller inputs than a 64-core server. The budget constants are tuned on an 8-core reference and normalized to it, so this is a coarse machine-independent *guard* — not a per-machine optimum (the cost band around the crossover is wide). For the finite-difference Jacobian, where the dominant cost is your own `f` rather than the machine, the tuning signal is simply *which function you call* — the opt-in `_par` variant.
 
 ### Measured speedups
 
-Apple M3 — 8 cores (4 performance + 4 efficiency), aarch64, `f64`. Rayon uses its default thread pool (all 8 logical cores), so the heterogeneous P+E cores cap practical scaling below 8×. Parallel vs. the same build with `rayon` off:
+Speedup is the sequential median divided by the median with eight Rayon
+workers. **Above 1× is faster.** Results depend on core count, the amount of
+work per output and memory traffic.
 
-| Workload | Size | Speedup |
-|---|---|---|
-| Separable Gaussian blur | 512² | ~2.6× |
-| Median filter (5×5) | 256² | ~3.4× |
-| Median filter (3×3) | 256² | ~3.7× |
-| Morphological dilation (r=3) | 1024² | ~4.1× |
-| 2D FFT (`DynFft2`, complex) | 512² | ~2.6× |
-| 2D FFT (`DynFft2`, complex) | 1024² | ~2.8× |
-| 2D real FFT (`DynRealFft2`, forward / inverse) | 1024² | ~2.9× / ~2.7× |
-| Finite-difference Jacobian | n=256, expensive `f` | ~4× |
+![Speedup with eight Rayon workers for filters, 2D transforms and a Jacobian](includes/plot_bench_parallel.svg)
 
-Wins scale with total work; below each routine's gate the parallel build matches the sequential one (no regression). See `bench/` for the harnesses — each is feature-toggled (`--no-default-features` flips `rayon` off) so Criterion can diff the two baselines.
+<!-- bench:parallel -->
+
+| Workload | Sequential | 8 workers | Speedup |
+| --- | ---: | ---: | ---: |
+| Gaussian blur, σ = 2 · 512² | 588 µs | 286 µs | 2.06× |
+| Median, 3×3 · 256² | 802 µs | 248 µs | 3.23× |
+| Median, 5×5 · 256² | 2.15 ms | 689 µs | 3.11× |
+| Dilation, radius 3 · 1024² | 12.9 ms | 4.18 ms | 3.08× |
+| Complex FFT · 512² | 3.35 ms | 986 µs | 3.40× |
+| Complex FFT · 1024² | 16.1 ms | 4.12 ms | 3.91× |
+| Real FFT · 1024² | 8.53 ms | 2.26 ms | 3.78× |
+| Real inverse · 1024² | 8.68 ms | 2.45 ms | 3.54× |
+| Jacobian · 16 variables | 8.96 µs | 19.9 µs | 0.45× |
+| Jacobian · 64 variables | 122 µs | 46.6 µs | 2.61× |
+| Jacobian · 256 variables | 5.15 ms | 1.07 ms | 4.82× |
+
+<!-- /bench -->
+
+Image and 2D FFT comparisons use separate builds with Rayon off and on.
+The Jacobian uses both public APIs in one binary. Each residual applies
+four rounds of square root and logarithm per component at 16 and 64 variables,
+and eight at 256. At 16 variables the sequential version was faster. Thread
+scheduling can cost more than the work it distributes.
+
+### What is parallelized
+
+- [Image processing](imageproc.md) distributes filters over output columns
+  or bands. These include separable convolution, median and rank filters,
+  local statistics, bilinear resize and morphology.
+- [2D FFTs](fft.md) parallelize batches of independent 1D transforms,
+  sharing the plan and keeping scratch space private. A single 1D transform
+  remains sequential.
+- [Optimization](optim.md) exposes `finite_difference_jacobian_dyn_par`
+  and `finite_difference_gradient_dyn_par` for thread-safe callbacks.
+  Sequential variants still accept `FnMut`.
+
+### Determinism and gating
+
+Workers write to disjoint output regions and preserve reduction order.
+Image and FFT routines estimate work before scheduling threads. Small
+inputs can stay sequential even in a Rayon build.
+
+## Reproduce the results
+
+| Setting | Measured configuration |
+|---|---|
+| Run date | 28 December 2026 UTC |
+| CPU and OS | Apple M3, 8 cores, aarch64 NEON, macOS 27.2.1 |
+| Compiler | Rust 1.101.0, LLVM 23.1.8, Cargo bench profile, empty `RUSTFLAGS` |
+| Numeris | [`abad949`](https://github.com/ssmichael1/numeris/commit/abad949443e7ff61ccf378197a07d8844422cf31) with the updated harnesses |
+| Adapter only | Development worktree based on `de29c2c`, feature `nalgebra-034` |
+| Comparisons | nalgebra 0.34.1, faer 0.24.0, rustfft 6.4.1 |
+| Threading | One Rayon worker for comparisons, eight for parallel cases |
+| Criterion | 0.5.1, 250 ms warm-up, 1 s target per case, 30 samples, 10,000 bootstrap resamples |
+
+The [downloadable measurement CSV](includes/benchmarks.csv)
+records medians and 95% bootstrap intervals in nanoseconds. The intervals
+describe variation within this run. They exclude variation across builds
+and machines. Longer cases can exceed the one-second target.
+
+From the repository root, run a single suite with the benchmark crate's
+default `par` feature disabled.
+
+```bash
+RAYON_NUM_THREADS=1 cargo bench -p numeris-bench --no-default-features --bench comparison
+RAYON_NUM_THREADS=1 cargo bench -p numeris-bench --no-default-features --bench fft
+```
+
+For the full campaign with the sample settings above, use a checkout
+containing the adapters and pass a new directory for Criterion output.
+This runs all suites against your current checkout.
+
+```bash
+sh bench/measure.sh "$PWD/target/measurements"
+python3 bench/collect.py target/measurements > target/measurements.csv
+```
+
+See the [benchmark notes](https://github.com/ssmichael1/numeris/blob/main/bench/results.md)
+for how to refresh the tables and charts.

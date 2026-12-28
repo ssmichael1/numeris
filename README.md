@@ -188,16 +188,28 @@ Floating-point kernels use NEON on aarch64 and SSE2 on x86_64, with scalar fallb
 Enable [runtime dispatch](https://numeris-rs.dev/simd/) for a portable x86_64 binary that can use AVX with FMA or AVX-512.
 Use [Rayon](https://numeris-rs.dev/performance/#parallelism-rayon) for larger workloads across cores.
 
-Selected measurements from the [Apple Silicon benchmarks](https://numeris-rs.dev/performance/#benchmark-results)
-compare Numeris with nalgebra 0.34 and faer 0.24. Results depend on hardware and dimensions.
+Selected single-thread medians from an Apple M3 (NEON, `f64`, Rust 1.101.0)
+compare Numeris [`abad949`](https://github.com/ssmichael1/numeris/commit/abad949443e7ff61ccf378197a07d8844422cf31)
+with nalgebra 0.34.1 and faer 0.24.0. The 4×4 cases use fixed-size Numeris
+and nalgebra matrices. The larger cases use dynamic storage throughout.
+
+<!-- bench:overview -->
 
 | Operation | Numeris | nalgebra | faer |
-|---|---|---|---|
-| QR, 4×4 | 46.4 ns | 90.6 ns | 303 ns |
-| Matrix multiply, 50×50 dynamic | 5.76 µs | 6.63 µs | 6.3 µs |
-| Matrix multiply, 200×200 dynamic | 369 µs | 361 µs | 193 µs |
+| --- | ---: | ---: | ---: |
+| QR 4×4 | 46.7 ns | 94.9 ns | 310 ns |
+| Inverse 4×4 | 32.6 ns | 22.2 ns | — |
+| Multiply 50×50 | 5.42 µs | 6.03 µs | 6.08 µs |
+| Multiply 1000×1000 | 44.2 ms | 38.8 ms | 36.4 ms |
 
-Run `cargo bench -p numeris-bench --bench comparison` from the repository root to measure your machine.
+In a separate test on a 64×64 nalgebra matrix, QR took **23.5 µs** with the Numeris development adapter and **35.3 µs** with nalgebra. Numeris reused a coefficient buffer. Both timings exclude input cloning.
+
+<!-- /bench -->
+
+See [benchmarks and methodology](https://numeris-rs.dev/performance/#benchmark-results)
+for all sizes, [nalgebra interoperability](https://numeris-rs.dev/performance/#nalgebra-interoperability),
+FFT timings and parallel speedups. To measure the matrix cases locally, run
+`RAYON_NUM_THREADS=1 cargo bench -p numeris-bench --bench comparison --no-default-features`.
 
 ## Acknowledgments
 
