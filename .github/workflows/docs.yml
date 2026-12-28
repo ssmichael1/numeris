@@ -1,6 +1,7 @@
-name: Deploy docs
+name: Documentation
 
 on:
+  pull_request:
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,11 +13,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,16 +25,24 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.x'
+          python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabi
       - run: pip install -r docs/requirements.txt
       - run: python docs/examples/gen_plots.py
       - run: mkdocs build --strict
+      - run: python tests/check_docs.py
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
           path: site
 
   deploy:
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     environment:

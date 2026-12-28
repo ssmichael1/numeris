@@ -10,6 +10,9 @@ numeris = { version = "0.7", features = ["optim"] }
 
 ## Algorithm Summary
 
+Choose a root finder to solve $f(x)=0$. To fit measurements, pass the residuals
+to a least-squares solver. For a general scalar objective, start with BFGS.
+
 | Algorithm | Fixed-size | Dynamic-size | Use case |
 |---|---|---|---|
 | Brent's method | `brent` | — | Bracketed scalar root finding — superlinear convergence |

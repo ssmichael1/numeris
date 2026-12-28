@@ -34,6 +34,31 @@ assert_eq!(img[(1, 0)], 3.0);
 let flat: Vec<f32> = img.into_vec();
 ```
 
+## Choosing an Algorithm
+
+| Task | Radius | Best option |
+|---|---|---|
+| Smoothing (low-noise) | any | `gaussian_blur` (`gaussian_blur_into` to reuse an output buffer across frames) |
+| Mean filter | any | `box_blur` (separable) or `local_mean` (integral, O(1)/px) |
+| Salt-and-pepper denoise, float | ≤ 2 | `median_filter` (stack-array fast path) |
+| Salt-and-pepper denoise, float | ≥ 3 | `median_filter` (quickselect) |
+| Salt-and-pepper denoise, ≤16-bit int | any | `median_filter_u16` (Huang) |
+| Smooth background map | any | `median_pool_upsampled` |
+| Grayscale morphology | any | `dilate` / `erode` (Van Herk) |
+| Arbitrary percentile | any | `percentile_filter` |
+| Local variance / std | any | `local_variance` / `local_stddev` |
+| Binary thresholding | — | `threshold` / `threshold_otsu` / `adaptive_threshold` |
+| Edge detection | — | `sobel_gradients` + `gradient_magnitude`, or `canny` for thinned binary edges |
+| Corner detection | — | `harris_corners` / `shi_tomasi_corners` |
+| Connected components | — | `connected_components` (sparse) / `connected_components_labeled` (column-major labels image) / `connected_components_with_label_buffer` (row-major labels buffer) |
+| Blob detection | — | `difference_of_gaussians` / `laplacian_of_gaussian` |
+| Bright-spot isolation | — | `top_hat` |
+| Multi-scale search | — | `gaussian_pyramid` |
+| Rectangle sums | — | `integral_image` + `integral_rect_sum` |
+| Bilinear resize | — | `resize_bilinear` |
+| Nearest-neighbour resize (masks) | — | `resize_nearest` |
+| Flip / rotate 90° / pad / crop | — | `flip_*` / `rotate_*` / `pad` / `crop` |
+
 ## Border Handling
 
 Every filter that reads beyond the image extent takes a `BorderMode<T>`:
@@ -524,31 +549,6 @@ assert_eq!(up.nrows(), 8);
 ```
 
 Per-axis interpolation indices and fractional weights are precomputed; the inner loop runs per output column with direct `col_as_slice` access to contiguous source columns, so the compiler reliably auto-vectorizes it.
-
-## Choosing an Algorithm
-
-| Task | Radius | Best option |
-|---|---|---|
-| Smoothing (low-noise) | any | `gaussian_blur` (`gaussian_blur_into` to reuse an output buffer across frames) |
-| Mean filter | any | `box_blur` (separable) or `local_mean` (integral, O(1)/px) |
-| Salt-and-pepper denoise, float | ≤ 2 | `median_filter` (stack-array fast path) |
-| Salt-and-pepper denoise, float | ≥ 3 | `median_filter` (quickselect) |
-| Salt-and-pepper denoise, ≤16-bit int | any | `median_filter_u16` (Huang) |
-| Smooth background map | any | `median_pool_upsampled` |
-| Grayscale morphology | any | `dilate` / `erode` (Van Herk) |
-| Arbitrary percentile | any | `percentile_filter` |
-| Local variance / std | any | `local_variance` / `local_stddev` |
-| Binary thresholding | — | `threshold` / `threshold_otsu` / `adaptive_threshold` |
-| Edge detection | — | `sobel_gradients` + `gradient_magnitude`, or `canny` for thinned binary edges |
-| Corner detection | — | `harris_corners` / `shi_tomasi_corners` |
-| Connected components | — | `connected_components` (sparse) / `connected_components_labeled` (column-major labels image) / `connected_components_with_label_buffer` (row-major labels buffer) |
-| Blob detection | — | `difference_of_gaussians` / `laplacian_of_gaussian` |
-| Bright-spot isolation | — | `top_hat` |
-| Multi-scale search | — | `gaussian_pyramid` |
-| Rectangle sums | — | `integral_image` + `integral_rect_sum` |
-| Bilinear resize | — | `resize_bilinear` |
-| Nearest-neighbour resize (masks) | — | `resize_nearest` |
-| Flip / rotate 90° / pad / crop | — | `flip_*` / `rotate_*` / `pad` / `crop` |
 
 ## Background Subtraction
 

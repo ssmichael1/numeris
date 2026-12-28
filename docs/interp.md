@@ -10,6 +10,10 @@ numeris = { version = "0.7", features = ["interp"] }
 
 ## Method Summary
 
+Start with linear interpolation for sampled values. Choose Hermite when you
+also know the slopes, or a natural cubic spline when you need smooth curvature.
+For samples on a rectangular grid, use bilinear interpolation.
+
 | Method | Struct | Continuity | Best for |
 |---|---|---|---|
 | Linear | `LinearInterp` | C⁰ | Fast, piecewise linear data |

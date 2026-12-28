@@ -1,94 +1,102 @@
 # Getting Started
 
+!!! tip "Starting with an existing nalgebra project?"
+    [Choose the adapter for nalgebra 0.33, 0.34 or 0.35](nalgebra.md#choose-your-adapter)
+    and run a Numeris factorization on your existing matrix.
+
 ## Installation
 
-Add numeris to your `Cargo.toml`:
+Run `cargo new numeris-demo`, then `cd numeris-demo`. Add this line under the existing
+`[dependencies]` heading in `Cargo.toml`. Numeris requires Rust 1.89 or later.
 
 ```toml
-[dependencies]
-numeris = "0.6"
+numeris = "0.7"
 ```
 
-The default feature is `std` (which implies `alloc`). To enable additional modules, list them explicitly:
+## Solve a linear system
 
-```toml
-[dependencies]
-numeris = { version = "0.7", features = ["ode", "optim", "control", "estimate", "interp", "special", "stats", "complex"] }
+Replace `src/main.rs` with this example and run `cargo run`.
 
-# Or enable everything at once:
-numeris = { version = "0.7", features = ["all"] }
+```rust
+use numeris::{Matrix, Vector};
+
+fn main() {
+    let a = Matrix::new([[3.0_f64, 1.0], [1.0, 2.0]]);
+    let b = Vector::from_array([9.0, 8.0]);
+    let x = a.solve(&b).expect("the matrix is invertible");
+
+    assert!((a * x - b).norm() < 1e-12);
+    println!("x = [{}, {}]", x[0], x[1]); // approximately [2, 3]
+}
 ```
 
-## Cargo Features
+The solution satisfies $3x_0 + x_1 = 9$ and $x_0 + 2x_1 = 8$.
+The assertion checks how closely the solution reproduces the right-hand side.
+For repeated solves with the same matrix, [factor it once with LU](linalg.md#lu-decomposition).
 
-| Feature | Default | Description |
+## Choose a matrix type
+
+| Your data | Type | Alternative name |
 |---|---|---|
-| `std` | **yes** | Implies `alloc`. Uses hardware FPU via system libm. Full float speed. |
-| `alloc` | via `std` | Enables `DynMatrix` / `DynVector` (heap-allocated, runtime-sized). |
-| `ode` | no | ODE integration — RK4, 7 adaptive solvers, RODAS4 stiff solver. |
-| `optim` | no | Optimization — root finding, BFGS, Gauss-Newton, Levenberg-Marquardt. |
-| `control` | no | Digital IIR filters (Butterworth, Chebyshev Type I) and PID controller. |
-| `estimate` | no | State estimation — EKF, UKF, SR-UKF, CKF, RTS smoother, batch LSQ. Implies `alloc`. |
-| `interp` | no | Interpolation — linear, Hermite, Lagrange, cubic spline, bilinear. |
-| `special` | no | Special functions — gamma, lgamma, digamma, beta, betainc, erf. |
-| `quad` | no | Numerical quadrature — Gauss-Legendre, adaptive Simpson, composite rules. |
-| `fft` | no | Fast Fourier Transform — fixed-size no-alloc complex/real FFT; `DynFft` (any length), 2D, convolution with `alloc`. Re-exports `Complex`. |
-| `stats` | no | Statistical distributions (10 families) with sampling. Implies `special`. |
-| `complex` | no | `Complex<f32>` / `Complex<f64>` support for all decompositions. |
-| `nalgebra` | no | Conversions between numeris and nalgebra types. |
-| `mint` | no | Conversions to and from [mint](https://docs.rs/mint) types (2–4-dimensional vectors, matrices, quaternions). No-std. See [Matrix](matrix.md#mint-interop). |
-| `serde` | no | Serialize/deserialize all types via serde. Row-major format. |
-| `rayon` | no | Multi-threaded parallelism on runtime-sized paths (dynamic finite-difference Jacobians, most `imageproc` filters). Purely additive; implies `std`. See [Performance](performance.md#parallelism-rayon). |
-| `libm` | baseline | Pure-Rust software float math. Always on as fallback. |
-| `all` | no | All of the above. |
+| Fixed rows and columns | `Matrix<T, M, N>` | `SMatrix<T, M, N>` |
+| Fixed column vector | `Vector<T, N>` | `SVector<T, N>` |
+| Runtime rows and columns | `DynMatrix<T>` | `DMatrix<T>` |
+| Runtime column vector | `DynVector<T>` | `DVector<T>` |
 
-## Build Variants
+Fixed sizes use stack storage. Dynamic sizes require `alloc`, enabled by default.
+The alternative names are available in Numeris 0.7.2 without a nalgebra dependency.
+See [nalgebra](nalgebra.md) and [mint](matrix.md#mint-interop) for conversions.
 
-```bash
-# Default (std only — matrix, linalg, quaternion)
-cargo build
+`Matrix::new` and `DynMatrix::from_rows` accept rows. Both types store columns contiguously.
+Use zero-based `(row, column)` indices for matrices and a single index for vectors.
+The following snippets can run inside `main`.
 
-# All features — the kitchen sink
-cargo build --features all
+### Matrix arithmetic
 
-# No-std embedded target
-cargo build --no-default-features --features libm
+```rust
+use numeris::{Matrix, Vector, Matrix3};
 
-# No-std with heap (DynMatrix available)
-cargo build --no-default-features --features "libm,alloc"
+// Matrix creation — new() takes row-major input, stores column-major
+let a = Matrix::new([
+    [1.0_f64, 2.0, 3.0],
+    [4.0,     5.0, 6.0],
+    [7.0,     8.0, 9.0],
+]);
 
-# Optimization + complex numbers
-cargo build --features "optim,complex"
+// Size aliases
+let id: Matrix3<f64> = Matrix3::eye();
+let z: Matrix3<f64>  = Matrix3::zeros();
 
-# State estimation (also enables DynMatrix)
-cargo build --features estimate
+// Arithmetic
+let b = a * id;          // matrix multiply
+let c = a + &b;          // element-wise add
+let d = a * 2.0;         // scalar multiply
 
-# Multi-threaded image processing (rayon implies std)
-cargo build --features "imageproc,rayon"
+// Vectors
+let v = Vector::from_array([1.0_f64, 0.0, 0.0]);
+let w = a * v;    // A * v (matrix-vector)
+let dot = v.dot(&w);
+
+// Indexing
+let elem = a[(1, 2)];    // row 1, col 2 = 6.0
 ```
 
-## SIMD Acceleration
+### Dynamic matrices
 
-SIMD is **always-on** for `f32` and `f64` — no feature flag required.
+```rust
+use numeris::{DynMatrix, DynVector};
 
-- **aarch64**: NEON intrinsics, always available
-- **x86_64**: SSE2 always available; AVX + FMA and AVX-512 via compiler flags, or at runtime with the `runtime-dispatch` feature
-
-To enable AVX/AVX-512 on x86_64 at compile time:
-
-```bash
-# Enable all native CPU features (recommended for code built where it runs)
-RUSTFLAGS="-C target-cpu=native" cargo build --release
-
-# Or explicitly
-RUSTFLAGS="-C target-feature=+avx2,+fma" cargo build --release           # AVX tier
-RUSTFLAGS="-C target-feature=+avx2,+fma,+avx512f" cargo build --release  # AVX-512 tier
+let a = DynMatrix::from_rows(3, 3, &[
+    2.0_f64, 1.0, -1.0,
+    -3.0,   -1.0,  2.0,
+    -2.0,    1.0,  2.0,
+]);
+let b = DynVector::from_slice(&[8.0, -11.0, -3.0]);
+let x = a.solve(&b).unwrap();
+assert!((x[0] - 2.0).abs() < 1e-12);
 ```
 
-For one binary that must run on many machines (a CLI, a Python wheel), enable `runtime-dispatch`
-instead and let a one-time CPU probe pick the tier — see [SIMD & Runtime Dispatch](simd.md).
-
-SIMD (within-core) and the optional `rayon` feature (across-core) are orthogonal and compose — see [Parallelism](performance.md#parallelism-rayon).
+See [Matrix](matrix.md) and [DynMatrix](dynmatrix.md) for examples of slicing, conversions and solving systems.
 
 ## Prelude
 
@@ -123,96 +131,81 @@ let v = vector![1.0_f64, 2.0, 3.0];
 !!! note
     `matrix!` and `vector!` are `#[macro_export]` macros at the crate root. Import them with `use numeris::{matrix, vector};` — they are **not** included in the prelude.
 
-## First Examples
+## Integrate a differential equation
 
-### Matrix arithmetic
+To try an optional module, update the existing `[dependencies]` section to enable `ode`.
 
-```rust
-use numeris::{Matrix, Vector, Matrix3};
-
-// Matrix creation — new() takes row-major input, stores column-major
-let a = Matrix::new([
-    [1.0_f64, 2.0, 3.0],
-    [4.0,     5.0, 6.0],
-    [7.0,     8.0, 9.0],
-]);
-
-// Size aliases
-let id: Matrix3<f64> = Matrix3::eye();
-let z: Matrix3<f64>  = Matrix3::zeros();
-
-// Arithmetic
-let b = a * id;          // matrix multiply
-let c = a + &b;          // element-wise add
-let d = a * 2.0;         // scalar multiply
-
-// Vectors
-let v = Vector::from_array([1.0_f64, 0.0, 0.0]);
-let w = a * v;    // A * v (matrix-vector)
-let dot = v.dot(&w);
-
-// Indexing
-let elem = a[(1, 2)];    // row 1, col 2 = 6.0
+```toml
+[dependencies]
+numeris = { version = "0.7", features = ["ode"] }
 ```
 
-### Linear system solve
+This harmonic oscillator returns to its starting position after one period.
 
 ```rust
-use numeris::{Matrix, Vector};
-
-let a = Matrix::new([
-    [2.0_f64, 1.0, -1.0],
-    [-3.0,   -1.0,  2.0],
-    [-2.0,    1.0,  2.0],
-]);
-let b = Vector::from_array([8.0, -11.0, -3.0]);
-
-// High-level convenience
-let x = a.solve(&b).unwrap();
-assert!((x[0] - 2.0).abs() < 1e-12);
-assert!((x[1] - 3.0).abs() < 1e-12);
-assert!((x[2] + 1.0).abs() < 1e-12);
-
-// Or access the decomposition directly
-let lu = a.lu().unwrap();
-let x2 = lu.solve(&b);
-let inv = lu.inverse();
-let det = lu.det();
-```
-
-### ODE integration
-
-```rust
-use numeris::ode::{RKAdaptive, RKTS54, AdaptiveSettings};
+use numeris::ode::{AdaptiveSettings, RKAdaptive, RKTS54};
 use numeris::Vector;
 
-// Simple harmonic oscillator: [x, v]' = [v, -x]
-let y0 = Vector::from_array([1.0_f64, 0.0]);  // x=1, v=0
-let tau = 2.0 * std::f64::consts::PI;
+fn main() {
+    let y0 = Vector::from_array([1.0_f64, 0.0]);
+    let sol = RKTS54::integrate(
+        0.0, std::f64::consts::TAU, &y0,
+        |_t, y| Vector::from_array([y[1], -y[0]]),
+        &AdaptiveSettings::default(),
+    ).unwrap();
 
-let sol = RKTS54::integrate(
-    0.0, tau, &y0,
-    |_t, y| Vector::from_array([y[1], -y[0]]),
-    &AdaptiveSettings::default(),
-).unwrap();
-
-// After one full period, x ≈ 1, v ≈ 0
-assert!((sol.y[0] - 1.0).abs() < 1e-6);
-assert!(sol.y[1].abs() < 1e-6);
+    assert!((sol.y - y0).norm() < 1e-6);
+}
 ```
 
-### Dynamic matrices
+See [ODE integration](ode.md) for solver selection, tolerances and dense output.
 
-```rust
-use numeris::{DynMatrix, DynVector};
+## Cargo features
 
-let a = DynMatrix::from_rows(3, 3, &[
-    2.0_f64, 1.0, -1.0,
-    -3.0,   -1.0,  2.0,
-    -2.0,    1.0,  2.0,
-]);
-let b = DynVector::from_slice(&[8.0, -11.0, -3.0]);
-let x = a.solve(&b).unwrap();
+The default `std` feature enables `alloc`. Add optional modules by name in your dependency's `features` list.
+
+| Feature | Default | What it enables |
+|---|---|---|
+| `std` | Yes | Standard library math, `alloc` and dense output when `ode` is enabled. |
+| `alloc` | Via `std` | Dynamic matrices and vectors, plus heap-backed variants of enabled modules. |
+| `ode` | No | Fixed-step and adaptive integration, including stiff systems. |
+| `optim` | No | Root finding, BFGS and nonlinear least squares. |
+| `quad` | No | Gauss–Legendre, adaptive Simpson and composite integration. |
+| `interp` | No | Linear, Hermite, Lagrange, cubic spline and bilinear interpolation. |
+| `fft` | No | Fixed-size real and complex FFTs. Runtime plans, 2D transforms and convolution require `alloc`. Re-exports `Complex`. |
+| `control` | No | IIR filters, PID control and tuning, lead/lag compensators. |
+| `imageproc` | No | Image processing on `DynMatrix`. Enables `alloc`. |
+| `estimate` | No | Kalman filters, RTS smoothing and batch least squares. Enables `alloc`. |
+| `special` | No | Gamma, beta, error functions and related functions. |
+| `stats` | No | Ten probability distributions. Enables `special`. |
+| `complex` | No | Complex matrix arithmetic, LU, QR, Cholesky, SVD and Hermitian eigendecomposition. Schur requires real inputs. |
+| `libm` | No | Forwards `libm` to enabled numeric dependencies. The core already enables it on `num-traits`. |
+| `nalgebra` | No | Selects `nalgebra-035` for nalgebra 0.35. |
+| `nalgebra-033`, `nalgebra-034`, `nalgebra-035` | No | Matrix, vector and quaternion conversions for the matching minor version. Dynamic types require `alloc`. |
+| `mint` | No | Conversions for small vectors, points, matrices and quaternions. |
+| `approx` | No | Component-wise approximate comparisons for matrices, vectors and quaternions. |
+| `serde` | No | Serialization with row-major matrices and flat vectors. Each dynamic matrix row must match the declared width. |
+| `rayon` | No | Parallel image filters, 2D FFT batches and explicit parallel differentiation routines. Enables `std`. |
+| `runtime-dispatch` | No | Runtime CPU detection for wider x86_64 SIMD kernels. Enables `std`. |
+| `all` | No | All modules with the nalgebra 0.35 adapter. Cargo's `--all-features` enables all three adapters. |
+
+To enable every module, replace the Numeris line under `[dependencies]` with the following.
+
+```toml
+numeris = { version = "0.7", features = ["all"] }
 ```
 
-See the [Matrix](matrix.md) and [DynMatrix](dynmatrix.md) pages for the full API.
+## Build variants
+
+When working **in the Numeris repository**, use these commands to check specific builds.
+
+```bash
+cargo build
+cargo build --features all
+cargo build --no-default-features
+cargo build --no-default-features --features alloc
+cargo build --features imageproc,rayon
+```
+
+For application settings, see [embedded targets](no-std.md), [SIMD and runtime dispatch](simd.md)
+and [parallelism](performance.md#parallelism-rayon).

@@ -8,16 +8,20 @@ Requires the `estimate` Cargo feature (implies `alloc`):
 numeris = { version = "0.7", features = ["estimate"] }
 ```
 
+All six methods support `no_std`. Enabling `estimate` brings in `alloc` even for
+fixed-size calculations. The table describes storage used by each algorithm.
+See [embedded configurations](no-std.md#choose-a-memory-model).
+
 ## Filter Comparison
 
-| Filter | Struct | Jacobians | No-std | When to use |
+| Filter | Struct | Jacobians | Storage | When to use |
 |---|---|---|---|---|
-| Extended Kalman | `Ekf<T, N, M>` | User-supplied or FD | **Yes** | Linear-ish dynamics, fast, no-alloc |
-| Unscented Kalman | `Ukf<T, N, M>` | Not needed | No (`alloc`) | Moderately nonlinear dynamics |
-| Square-Root UKF | `SrUkf<T, N, M>` | Not needed | No (`alloc`) | UKF + guaranteed PD covariance |
-| Cubature Kalman | `Ckf<T, N, M>` | Not needed | No (`alloc`) | No tuning parameters, 2N points |
-| RTS Smoother | `rts_smooth` | From EKF forward pass | No (`alloc`) | Offline batch smoothing |
-| Batch Least-Squares | `BatchLsq<T, N>` | Linear H matrix | **Yes** | Linear observations, offline |
+| Extended Kalman | `Ekf<T, N, M>` | User-supplied or FD | Stack | Mildly nonlinear dynamics with a low memory budget |
+| Unscented Kalman | `Ukf<T, N, M>` | Not needed | Heap | Moderately nonlinear dynamics |
+| Square-Root UKF | `SrUkf<T, N, M>` | Not needed | Heap | Propagate a covariance factor for numerical stability |
+| Cubature Kalman | `Ckf<T, N, M>` | Not needed | Heap | No tuning parameters, 2N points |
+| RTS Smoother | `rts_smooth` | From EKF forward pass | Heap | Offline batch smoothing |
+| Batch Least-Squares | `BatchLsq<T, N>` | Linear H matrix | Stack | Linear observations, offline |
 
 All support `f32` and `f64`. Process noise `Q` is optional (`Some(&q)` or `None`).
 

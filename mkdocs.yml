@@ -1,6 +1,6 @@
 site_name: numeris
 site_description: Pure-Rust numerical algorithms library — no-std compatible, SciPy-inspired scope
-site_url: https://ssmichael1.github.io/numeris
+site_url: https://numeris-rs.dev/
 repo_url: https://github.com/ssmichael1/numeris
 repo_name: ssmichael1/numeris
 copyright: MIT License
@@ -26,7 +26,6 @@ theme:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
-    - navigation.expand
     - navigation.top
     - content.code.copy
     - content.code.annotate
@@ -36,24 +35,30 @@ theme:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
-  - Modules:
-      - Matrix: matrix.md
-      - DynMatrix: dynmatrix.md
-      - Linear Algebra: linalg.md
-      - ODE Integration: ode.md
-      - Optimization: optim.md
-      - Digital Control: control.md
-      - State Estimation: estimate.md
-      - Interpolation: interp.md
-      - Image Processing: imageproc.md
-      - Quadrature: quad.md
-      - Fast Fourier Transform: fft.md
-      - Special Functions: special.md
-      - Statistics: stats.md
-      - Quaternion: quaternion.md
-  - Performance: performance.md
-  - SIMD & Runtime Dispatch: simd.md
-  - No-std / Embedded: no-std.md
+  - Using nalgebra: nalgebra.md
+  - User Guide:
+      - Matrices and Linear Algebra:
+          - Fixed-size Matrices: matrix.md
+          - Dynamic Matrices: dynmatrix.md
+          - Linear Algebra: linalg.md
+          - Quaternions: quaternion.md
+      - Numerical Methods:
+          - ODE Integration: ode.md
+          - Optimization: optim.md
+          - Quadrature: quad.md
+          - Interpolation: interp.md
+      - Signal and Image Processing:
+          - FFT: fft.md
+          - Digital Control: control.md
+          - Image Processing: imageproc.md
+      - Statistics and Estimation:
+          - Special Functions: special.md
+          - Statistics: stats.md
+          - State Estimation: estimate.md
+  - Embedded: no-std.md
+  - Performance:
+      - Benchmarks and Parallelism: performance.md
+      - SIMD and Runtime Dispatch: simd.md
   - Design:
       - Overview: design.md
       - FFT Design Notes: design-fft.md
@@ -77,6 +82,11 @@ markdown_extensions:
   - def_list
   - toc:
       permalink: true
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
 
 plugins:
   - search

@@ -65,7 +65,7 @@ For each (block_i, block_j) tile of C:
 
 Platform: Apple Silicon M-series (aarch64 NEON), Rust stable.
 
-Compared against nalgebra 0.34 and faer 0.24. All benchmarks run with `cargo bench`.
+Compared against nalgebra 0.34 and faer 0.24. Run `cargo bench -p numeris-bench --bench comparison` from the repository root for the matrix comparisons.
 
 | Benchmark | numeris | nalgebra | faer | Winner |
 |---|---|---|---|---|

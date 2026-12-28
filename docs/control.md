@@ -8,6 +8,15 @@ Requires the `control` Cargo feature:
 numeris = { version = "0.7", features = ["control"] }
 ```
 
+## Choose a method
+
+| Goal | Start here |
+|---|---|
+| Filter samples with a flat passband | [Butterworth](#butterworth) |
+| Get a sharper cutoff and allow passband ripple | [Chebyshev Type I](#chebyshev-type-i) |
+| Track a setpoint using feedback | [PID controller](#pid-controller) and [tuning rules](#pid-tuning) |
+| Adjust phase or low-frequency gain | [Lead and lag compensators](#leadlag-compensators) |
+
 ## IIR Filter Design
 
 numeris designs IIR filters by:

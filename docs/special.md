@@ -10,6 +10,21 @@ numeris = { version = "0.7", features = ["special"] }
 
 All functions work with both `f32` and `f64`, are no-std compatible, and have no heap allocation.
 
+## Function Reference
+
+| Function | Signature | Notes |
+|---|---|---|
+| `gamma(x)` | `T → T` | Γ(x); poles at 0, -1, -2, … → ±∞ |
+| `lgamma(x)` | `T → T` | ln\|Γ(x)\|; use for large arguments |
+| `digamma(x)` | `T → T` | ψ(x) = d/dx ln Γ(x); poles → NaN |
+| `beta(a, b)` | `T, T → T` | B(a,b) = Γ(a)Γ(b)/Γ(a+b) |
+| `lbeta(a, b)` | `T, T → T` | ln B(a,b); more stable |
+| `gamma_inc(a, x)` | `T, T → Result<T>` | Regularized lower incomplete gamma P(a,x) |
+| `gamma_inc_upper(a, x)` | `T, T → Result<T>` | Regularized upper incomplete gamma Q(a,x) |
+| `betainc(x, a, b)` | `T, T, T → T` | Regularized incomplete beta I_x(a,b) |
+| `erf(x)` | `T → T` | Error function |
+| `erfc(x)` | `T → T` | Complementary error function 1 - erf(x) |
+
 ## Gamma Function
 
 The gamma function generalizes the factorial ($\Gamma(n) = (n-1)!$ for positive
@@ -186,18 +201,3 @@ match gamma_inc(-1.0_f64, 1.0_f64) {  // a must be > 0
     Ok(p) => { /* success */ }
 }
 ```
-
-## Function Reference
-
-| Function | Signature | Notes |
-|---|---|---|
-| `gamma(x)` | `T → T` | Γ(x); poles at 0, -1, -2, … → ±∞ |
-| `lgamma(x)` | `T → T` | ln\|Γ(x)\|; use for large arguments |
-| `digamma(x)` | `T → T` | ψ(x) = d/dx ln Γ(x); poles → NaN |
-| `beta(a, b)` | `T, T → T` | B(a,b) = Γ(a)Γ(b)/Γ(a+b) |
-| `lbeta(a, b)` | `T, T → T` | ln B(a,b); more stable |
-| `gamma_inc(a, x)` | `T, T → Result<T>` | Regularized lower incomplete gamma P(a,x) |
-| `gamma_inc_upper(a, x)` | `T, T → Result<T>` | Regularized upper incomplete gamma Q(a,x) |
-| `betainc(x, a, b)` | `T, T, T → T` | Regularized incomplete beta I_x(a,b) |
-| `erf(x)` | `T → T` | Error function |
-| `erfc(x)` | `T → T` | Complementary error function 1 - erf(x) |
