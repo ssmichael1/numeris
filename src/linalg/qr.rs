@@ -999,3 +999,42 @@ mod tests {
         }
     }
 }
+
+// Property-based tests: the QR reconstruction and orthogonality identities are
+// universal claims ("for all A"), so we sample them over hundreds of shrinkable
+// random matrices rather than the handful of fixed inputs above. Reconstruction
+// (Q·R = A) and orthogonality (Qᵀ·Q = I) are backward-stable regardless of
+// conditioning, so a norm-relative tolerance is safe against false failures.
+#[cfg(test)]
+mod proptests {
+    use super::*;
+    use proptest::prelude::*;
+
+    const TOL: f64 = 64.0 * f64::EPSILON;
+
+    // A 4×3 matrix with bounded finite entries (column-major fill).
+    fn mat_4x3() -> impl Strategy<Value = Matrix<f64, 4, 3>> {
+        prop::collection::vec(-10.0_f64..10.0, 12)
+            .prop_map(|v| Matrix::from_fn(|i, j| v[j * 4 + i]))
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn qr_reconstructs_and_q_is_orthonormal(a in mat_4x3()) {
+            // Reject singular draws so they don't count toward the 512 successes.
+            let result = a.qr();
+            prop_assume!(!matches!(result, Err(LinalgError::Singular)));
+            let qr = result.expect("unexpected QR failure");
+            let (q, r) = (qr.q(), qr.r());
+            let tol = TOL * a.frobenius_norm();
+
+            let recon: Matrix<f64, 4, 3> = q * r;
+            prop_assert!((recon - a).frobenius_norm() <= tol, "Q·R != A for {a:?}");
+
+            let qtq: Matrix<f64, 3, 3> = q.transpose() * q;
+            prop_assert!((qtq - Matrix::eye()).frobenius_norm() <= TOL, "Qᵀ·Q != I for {a:?}");
+        }
+    }
+}
