@@ -29,6 +29,21 @@ pub struct DynVector<T> {
 }
 
 impl<T: Scalar> DynVector<T> {
+    /// Return `(length, 1)` for this column vector.
+    pub fn shape(&self) -> (usize, usize) {
+        self.inner.shape()
+    }
+
+    /// Copy a column vector from a slice.
+    pub fn from_column_slice(slice: &[T]) -> Self {
+        Self::from_slice(slice)
+    }
+
+    /// Copy a column vector from row-major data, one element per row.
+    pub fn from_row_slice(slice: &[T]) -> Self {
+        Self::from_slice(slice)
+    }
+
     /// Create a vector from a flat slice.
     ///
     /// ```

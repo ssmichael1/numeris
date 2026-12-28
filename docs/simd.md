@@ -40,6 +40,19 @@ and AVX-512 tiers must be *selected*, either at compile time or at runtime.
     (Intel Haswell / AMD Zen 1 and later) has FMA. The AVX-only Sandy Bridge and Ivy Bridge parts
     (2011–2013) take the SSE2 tier instead. AVX-512F implies FMA.
 
+## Matrix multiply micro-kernels
+
+The tile sizes above describe the block of output that each kernel holds in
+registers. For an MR×NR tile, each step along the shared dimension loads a
+column segment of the left operand and broadcasts values from the right
+operand. The kernel accumulates the products in registers and stores the
+result at the end of the block. Blocking the shared dimension in chunks of
+up to 256 elements limits the working set.
+
+The kernels draw on [nano-gemm](https://github.com/sarah-quinones/nano-gemm)
+and [faer](https://github.com/sarah-quinones/faer-rs). See [matrix scaling](performance.md#dynamic-matrices)
+for measured times across five sizes.
+
 ## Compile-time selection (default)
 
 Without `runtime-dispatch`, the tier is fixed when the crate is compiled. Whatever `-C
@@ -67,7 +80,7 @@ Compile-time selection forces a distributed binary into a bad choice: SSE2 every
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", features = ["runtime-dispatch"] }   # implies std
+numeris = { version = "0.8", features = ["runtime-dispatch"] }   # implies std
 ```
 
 What changes:
@@ -181,6 +194,6 @@ The mechanism rests on a few properties of `#[target_feature]` that are easy to 
 
 ## See also
 
-- [Performance](performance.md) — benchmark numbers, matmul micro-kernel design, `rayon` parallelism
+- [Performance](performance.md) — matrix and FFT benchmarks, `rayon` parallelism
 - [Design › SIMD Dispatch](design.md#simd-dispatch) — the `TypeId` dispatch and the `unsafe` argument
 - [No-std / Embedded](no-std.md) — targets without SIMD fall back to scalar loops

@@ -3,7 +3,7 @@ use super::LinalgError;
 use crate::traits::FloatScalar;
 use crate::Matrix;
 
-/// Padé [13,13] coefficients (integer values, cast to T at use site).
+/// Padé `[13,13]` coefficients (integer values, cast to T at use site).
 const PADE_COEFF: [u64; 14] = [
     64764752532480000,
     32382376266240000,
@@ -21,10 +21,10 @@ const PADE_COEFF: [u64; 14] = [
     1,
 ];
 
-/// Threshold for the [13,13] Padé approximant (Higham 2005, Table 10.2).
+/// Threshold for the `[13,13]` Padé approximant (Higham 2005, Table 10.2).
 const THETA_13: f64 = 5.371920351148152;
 
-/// Matrix exponential via scaling-and-squaring with [13,13] Padé approximation.
+/// Matrix exponential via scaling-and-squaring with `[13,13]` Padé approximation.
 ///
 /// Computes e^A for a square matrix A using the algorithm from
 /// Higham (2005), "The Scaling and Squaring Method for the Matrix Exponential Revisited".
@@ -107,7 +107,7 @@ pub fn expm<T: FloatScalar, const N: usize>(
 }
 
 impl<T: FloatScalar, const N: usize> Matrix<T, N, N> {
-    /// Matrix exponential via scaling-and-squaring with [13,13] Padé approximation.
+    /// Matrix exponential via scaling-and-squaring with `[13,13]` Padé approximation.
     ///
     /// Computes e^A for this square matrix.
     pub fn expm(&self) -> Result<Self, LinalgError> {

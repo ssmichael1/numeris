@@ -32,17 +32,24 @@ All decomposition free functions are written against two simple accessor traits:
 pub trait MatrixRef<T> {
     fn nrows(&self) -> usize;
     fn ncols(&self) -> usize;
-    fn get(&self, row: usize, col: usize) -> T;
-    fn col_as_slice(&self, col: usize) -> &[T];
+    fn get(&self, row: usize, col: usize) -> &T;
+    fn col_as_slice(&self, col: usize, row_start: usize) -> &[T];
 }
 
 pub trait MatrixMut<T>: MatrixRef<T> {
     fn get_mut(&mut self, row: usize, col: usize) -> &mut T;
-    fn col_as_mut_slice(&mut self, col: usize) -> &mut [T];
+    fn col_as_mut_slice(&mut self, col: usize, row_start: usize) -> &mut [T];
+    fn col_pair_mut(&mut self, _a: usize, _b: usize) -> Option<(&mut [T], &mut [T])> {
+        None
+    }
 }
 ```
 
-Both `Matrix<T, M, N>` and `DynMatrix<T>` implement these traits. With the `nalgebra` feature, `nalgebra::SMatrix` and `nalgebra::DMatrix` also implement them. The consequence: **the same LU, Cholesky, QR, SVD, Eigen, and Schur code handles fixed, dynamic, and nalgebra matrices**. There are no separate implementations — just one set of free functions.
+Fixed and dynamic matrices support safe simultaneous borrows of distinct
+columns. The nalgebra adapters use the same interface for unit-row-stride
+storage, including submatrices. Custom storage can keep the default
+`None` implementation and use scalar column updates. The [public in-place
+functions](linalg.md#in-place-factorization) share these kernels.
 
 `col_as_slice()` / `col_as_mut_slice()` are the key methods: they return contiguous `&[T]` slices of individual columns, enabling SIMD dispatch to operate on contiguous data without gathering.
 

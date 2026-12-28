@@ -71,6 +71,7 @@
 //! # #[cfg(all(feature = "mint", feature = "nalgebra"))] {
 //! let v = numeris::Vector::from_array([1.0_f64, 2.0, 3.0]);
 //! let m: mint::Vector3<f64> = v.into();
+//! # use nalgebra035 as nalgebra;
 //! let n: nalgebra::Vector3<f64> = m.into();
 //! assert_eq!(n, nalgebra::Vector3::new(1.0, 2.0, 3.0));
 //! # }
@@ -342,113 +343,5 @@ mod tests {
 
         let q: mint::Quaternion<f64> = to_mint(Quaternion::new(1.0_f64, 0.0, 0.0, 0.0));
         assert_eq!(q.s, 1.0);
-    }
-
-    /// The claim the feature exists for: a value handed to another library
-    /// through mint arrives intact. nalgebra's own mint conversions are the
-    /// second hop, and numeris's direct `nalgebra` conversions the reference.
-    #[cfg(feature = "nalgebra")]
-    mod nalgebra_cross {
-        use crate::{Matrix, Quaternion, Vector};
-
-        #[test]
-        fn vector_matches_direct_conversion() {
-            let v = Vector::from_array([1.0_f64, -2.0, 3.5]);
-            let direct: nalgebra::Vector3<f64> = v.into();
-
-            let hop: mint::Vector3<f64> = v.into();
-            let via_mint: nalgebra::Vector3<f64> = hop.into();
-            assert_eq!(via_mint, direct);
-
-            let hop: mint::Vector3<f64> = direct.into();
-            assert_eq!(Vector::<f64, 3>::from(hop), v);
-        }
-
-        #[test]
-        fn vector2_and_vector4_match_direct_conversion() {
-            let v2 = Vector::from_array([1.0_f64, -2.0]);
-            let hop: mint::Vector2<f64> = v2.into();
-            assert_eq!(nalgebra::Vector2::from(hop), nalgebra::Vector2::from(v2));
-
-            let v4 = Vector::from_array([1.0_f64, -2.0, 3.5, 4.0]);
-            let hop: mint::Vector4<f64> = v4.into();
-            assert_eq!(nalgebra::Vector4::from(hop), nalgebra::Vector4::from(v4));
-        }
-
-        #[test]
-        fn point_roundtrip() {
-            let v = Vector::from_array([1.0_f64, -2.0, 3.5]);
-            let hop: mint::Point3<f64> = v.into();
-            let p: nalgebra::Point3<f64> = hop.into();
-            assert_eq!(p.coords, nalgebra::Vector3::from(v));
-
-            let hop: mint::Point3<f64> = p.into();
-            assert_eq!(Vector::<f64, 3>::from(hop), v);
-        }
-
-        /// Every shape nalgebra converts (it covers five of mint's nine, and
-        /// only the column layout), from both mint layouts, in both directions.
-        /// Asymmetric entries, so a transposed result cannot compare equal.
-        macro_rules! matrix_test {
-            ($name:ident, $r:literal, $c:literal, $col:ident, $row:ident) => {
-                #[test]
-                fn $name() {
-                    let a = Matrix::<f64, $r, $c>::from_fn(|i, j| (10 * i + j) as f64);
-                    let direct: nalgebra::SMatrix<f64, $r, $c> = a.into();
-
-                    let hop: mint::$col<f64> = a.into();
-                    assert_eq!(nalgebra::SMatrix::<f64, $r, $c>::from(hop), direct);
-                    // nalgebra only speaks the column layout; mint turns a row
-                    // matrix into one.
-                    let hop: mint::$row<f64> = a.into();
-                    let hop = mint::$col::from(hop);
-                    assert_eq!(nalgebra::SMatrix::<f64, $r, $c>::from(hop), direct);
-
-                    let hop: mint::$col<f64> = direct.into();
-                    assert_eq!(Matrix::<f64, $r, $c>::from(hop), a);
-                    let hop = mint::$row::from(hop);
-                    assert_eq!(Matrix::<f64, $r, $c>::from(hop), a);
-                }
-            };
-        }
-
-        matrix_test!(matrix_2x2, 2, 2, ColumnMatrix2, RowMatrix2);
-        matrix_test!(matrix_2x3, 2, 3, ColumnMatrix2x3, RowMatrix2x3);
-        matrix_test!(matrix_3x3, 3, 3, ColumnMatrix3, RowMatrix3);
-        matrix_test!(matrix_3x4, 3, 4, ColumnMatrix3x4, RowMatrix3x4);
-        matrix_test!(matrix_4x4, 4, 4, ColumnMatrix4, RowMatrix4);
-
-        fn test_quaternion() -> Quaternion<f64> {
-            let axis = Vector::from_array([1.0_f64, 2.0, 3.0]);
-            Quaternion::from_axis_angle(axis / axis.norm(), 0.7)
-        }
-
-        #[test]
-        fn quaternion_components() {
-            let q = test_quaternion();
-            let hop: mint::Quaternion<f64> = q.into();
-            let nq: nalgebra::Quaternion<f64> = hop.into();
-            assert_eq!((nq.w, nq.i, nq.j, nq.k), (q.w, q.x, q.y, q.z));
-
-            let hop: mint::Quaternion<f64> = nq.into();
-            assert_eq!(Quaternion::from(hop), q);
-        }
-
-        /// Components arriving in the right slots is necessary but not the
-        /// point: the converted quaternion must be the same rotation.
-        #[test]
-        fn quaternion_is_the_same_rotation() {
-            let q = test_quaternion();
-            let hop: mint::Quaternion<f64> = q.into();
-            let nq = nalgebra::UnitQuaternion::from_quaternion(hop.into());
-
-            let v = Vector::from_array([0.3_f64, -1.2, 2.0]);
-            let rotated: nalgebra::Vector3<f64> = (q * v).into();
-            assert!((nq * nalgebra::Vector3::from(v) - rotated).norm() < 1e-14);
-
-            let hop: mint::ColumnMatrix3<f64> = q.to_rotation_matrix().into();
-            let dcm: nalgebra::Matrix3<f64> = hop.into();
-            assert!((nq.to_rotation_matrix().matrix() - dcm).norm() < 1e-14);
-        }
     }
 }

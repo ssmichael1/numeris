@@ -5,10 +5,13 @@ Root finding, unconstrained minimization, and nonlinear least squares.
 Requires the `optim` Cargo feature:
 
 ```toml
-numeris = { version = "0.7", features = ["optim"] }
+numeris = { version = "0.8", features = ["optim"] }
 ```
 
 ## Algorithm Summary
+
+Choose a root finder to solve $f(x)=0$. To fit measurements, pass the residuals
+to a least-squares solver. For a general scalar objective, start with BFGS.
 
 | Algorithm | Fixed-size | Dynamic-size | Use case |
 |---|---|---|---|

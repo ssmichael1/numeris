@@ -2,6 +2,16 @@
 
 `DynMatrix<T>` is a heap-allocated matrix with runtime dimensions — the dynamic counterpart to `Matrix<T, M, N>`. Requires the `alloc` feature (enabled by default via `std`).
 
+`DMatrix` and `DVector` alias `DynMatrix` and `DynVector`. Use `shape()` for
+the dimensions, `from_row_slice` for row-major input and `from_column_slice`
+for column-major input. Both vector constructors produce a column vector.
+
+With the [matching nalgebra feature](nalgebra.md#choose-your-adapter), owned conversions
+in either direction transfer the original buffer. The same adapter's
+`as_nalgebra()` and `as_nalgebra_mut()` borrow it for the lifetime of a
+`DMatrixView` or `DVectorView` and their mutable counterparts. Converting a reference into an
+owned value copies its elements. Enable `alloc` for these conversions on `no_std`.
+
 ## Storage Layout
 
 `DynMatrix<T>` stores elements in a `Vec<T>` in **column-major** order: element
@@ -45,6 +55,13 @@ let v = DynVector::from_slice(&[1.0_f64, 2.0, 3.0]);
 ```
 
 ## Indexing and Access
+
+Each coordinate must be in bounds. For a 2×3 matrix, indexing with
+`(2, 0)` panics even though the next column has storage at that offset.
+With `serde`, each row in `data` must have exactly `ncols` elements.
+
+Dynamic vectors and matrices follow the same [norm conventions](matrix.md#norms)
+as fixed-size values.
 
 ```rust
 let a = DynMatrix::from_rows(2, 3, &[1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0]);

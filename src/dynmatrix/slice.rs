@@ -49,6 +49,7 @@ impl<T> DynMatrix<T> {
     /// ```
     #[inline]
     pub fn col_slice(&self, j: usize) -> &[T] {
+        assert!(j < self.ncols, "column index out of bounds");
         let start = j * self.nrows;
         &self.data[start..start + self.nrows]
     }
@@ -56,6 +57,7 @@ impl<T> DynMatrix<T> {
     /// View column `j` as a mutable slice.
     #[inline]
     pub fn col_slice_mut(&mut self, j: usize) -> &mut [T] {
+        assert!(j < self.ncols, "column index out of bounds");
         let start = j * self.nrows;
         let end = start + self.nrows;
         &mut self.data[start..end]

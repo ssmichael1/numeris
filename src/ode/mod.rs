@@ -131,6 +131,9 @@ impl fmt::Display for OdeError {
 }
 
 /// Result of an adaptive integration.
+///
+/// If the endpoints coincide, the solver returns the initial state without
+/// evaluating the derivative or Jacobian, taking steps, or storing dense data.
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Solution<T: FloatScalar, const M: usize, const N: usize> {
@@ -151,6 +154,8 @@ pub struct Solution<T: FloatScalar, const M: usize, const N: usize> {
     /// land exactly on `t`, and that shortening is not reflected here. Pass it
     /// as [`AdaptiveSettings::initial_step`] to continue from `t` without the
     /// cold-start ramp of the starting-step heuristic.
+    /// For a zero-length interval this retains the supplied initial step, or
+    /// is zero when unspecified. Do not pass zero as a new initial step.
     pub next_step: T,
     /// Dense output data (requires `std` feature).
     #[cfg(feature = "std")]

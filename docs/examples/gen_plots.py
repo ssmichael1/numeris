@@ -9,6 +9,7 @@ Writes SVG files to docs/includes/.
 """
 
 import os
+import shutil
 from pathlib import Path
 
 import matplotlib
@@ -17,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import integrate, interpolate, ndimage, signal, stats
 
+import performance
 import scienceplots  # noqa: F401 — registers styles
 
 plt.style.use(["science", "no-latex"])
@@ -28,6 +30,12 @@ plt.rcParams.update({
     "font.serif": ["STIX Two Text", "STIXGeneral", "DejaVu Serif"],
     "axes.formatter.use_mathtext": True,
     "svg.fonttype": "none",          # emit <text> not paths — crisp browser rendering
+    "text.color": "#1e293b",
+    "axes.labelcolor": "#1e293b",
+    "axes.edgecolor": "#64748b",
+    "xtick.color": "#1e293b",
+    "ytick.color": "#1e293b",
+    "grid.color": "#94a3b8",
     "axes.grid": True,
     "grid.alpha": 0.3,
     "grid.linestyle": "--",
@@ -49,7 +57,23 @@ COLORS = [
 
 def savefig(fig, name):
     path = INCLUDES / f"{name}.svg"
-    fig.savefig(path, format="svg", bbox_inches="tight")
+    fig.savefig(path, format="svg", bbox_inches="tight", transparent=True)
+    # An SVG embedded with <img> inherits the page's color-scheme. Change
+    # vector paint only so the underlying image-processing examples stay intact.
+    svg = path.read_text()
+    dark = {
+        "#1e293b": "#e2e8f0", "#64748b": "#94a3b8", "#000000": "#e2e8f0",
+        **dict(zip(COLORS, ["#60a5fa", "#fb923c", "#2dd4bf", "#f87171",
+                           "#67e8f9", "#f472b6", "#cbd5e1"])),
+    }
+    rules = []
+    for i, (light, alternative) in enumerate(dark.items()):
+        for paint in ("fill", "stroke"):
+            svg = svg.replace(f"{paint}: {light.lower()}",
+                              f"{paint}: var(--plot-{i}, {light})")
+        rules.append(f"--plot-{i}: {alternative};")
+    css = "@media (prefers-color-scheme: dark) { :root {" + "".join(rules) + "} }"
+    path.write_text(svg.replace("</style>", css + "</style>", 1))
     plt.close(fig)
     print(f"  → {path}")
 
@@ -542,6 +566,8 @@ if __name__ == "__main__":
     os.makedirs(INCLUDES, exist_ok=True)
     print("Generating SVG plots...")
 
+    shutil.copyfile(performance.ROOT / "bench/results.csv", INCLUDES / "benchmarks.csv")
+    performance.plots(plt, savefig, COLORS)
     make_ode_plot()
     make_vanderpol_plot()
     make_interp_plot()

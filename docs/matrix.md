@@ -112,6 +112,13 @@ let d = Matrix3::from_diag(&v);
 
 ## Norms
 
+For complex floating-point values, `norm_squared()` and
+`frobenius_norm_squared()` sum squared magnitudes. For example, the vector
+`[1, i]` has squared norm `2 + 0i`, while its unconjugated dot product
+with itself is zero. Calling `normalize()` on a zero vector panics.
+Euclidean and Frobenius norms use `hypot` when squaring the components
+causes overflow or underflow.
+
 $$
 \|A\|_F = \sqrt{\sum_{i,j} |a_{ij}|^2},
 \qquad
@@ -127,7 +134,7 @@ column sum respectively.
 let a = Matrix::new([[3.0_f64, 0.0], [4.0, 0.0]]);
 
 let frob = a.frobenius_norm();  // √(9+16) = 5.0
-let inf  = a.norm_inf();        // max row sum = 7.0
+let inf  = a.norm_inf();        // max row sum = 4.0
 let one  = a.norm_one();        // max col sum = 7.0
 ```
 
@@ -148,6 +155,64 @@ let hat = v.normalize();       // unit vector
 
 let cross = v.cross(&u);       // 3D cross product → Vector3<f64>
 let outer = v.outer(&u);       // outer product → Matrix<f64, 3, 3>
+```
+
+### nalgebra interop
+
+Already have a nalgebra matrix? [Use it directly with Numeris](nalgebra.md#factor-a-nalgebra-matrix-directly)
+or [transfer a dynamic buffer](nalgebra.md#transfer-ownership-or-make-a-copy).
+
+`SMatrix<T, R, C>`, `SVector<T, N>` and `RowSVector<T, N>` alias
+`Matrix<T, R, C>`, `Matrix<T, N, 1>` and `Matrix<T, 1, N>` without any extra features.
+Both slice constructors require exactly one value per element.
+
+```rust
+use numeris::SMatrix;
+let a = SMatrix::<_, 2, 3>::from_row_slice(&[1, 2, 3, 4, 5, 6]);
+assert_eq!(a.shape(), (2, 3));
+assert_eq!(a, SMatrix::from_column_slice(&[1, 4, 2, 5, 3, 6]));
+```
+
+For direct conversion to and from nalgebra, use `nalgebra-033` for 0.33,
+`nalgebra-034` for 0.34, or `nalgebra-035` (also called `nalgebra`) for 0.35.
+You can enable multiple versions together. Fixed-size adapters work with
+`default-features = false`, including on targets without an allocator.
+Import the matching extension trait to borrow a matrix or vector as a nalgebra
+view. Each trait preserves the original dimensions and lifetime.
+
+| nalgebra | Trait |
+|---|---|
+| 0.33 | `numeris::NalgebraView033` |
+| 0.34 | `numeris::NalgebraView034` |
+| 0.35 | `numeris::NalgebraView035` |
+
+```rust
+use numeris::{NalgebraView035, SMatrix};
+let mut m = SMatrix::new([[1, 2, 3], [4, 5, 6]]);
+let view = m.as_nalgebra();
+assert_eq!(view.as_ptr(), m.as_slice().as_ptr());
+m.as_nalgebra_mut()[(1, 2)] = 9;
+assert_eq!(m[(1, 2)], 9);
+```
+
+If multiple traits are in scope, use `NalgebraView035::as_nalgebra(&m)`
+to select one explicitly. In the other direction, [in-place factorizations](linalg.md#in-place-factorization)
+accept nalgebra matrices and mutable views with row stride `U1`. A submatrix
+can have gaps between columns.
+
+### Approximate equality
+
+Enable `approx` and add `approx = "0.5"` to your dependencies to use its
+assertion macros. Each component uses the scalar's comparison and default
+tolerances. Dynamic shapes must match, even when element counts are equal.
+Quaternion comparisons check all four components, so opposite signs compare
+as different values even when they describe the same rotation.
+
+```rust
+use numeris::Vector;
+let a = Vector::from_array([1.0_f64, 2.0]);
+let b = Vector::from_array([1.0, 2.0 + 1e-10]);
+approx::assert_relative_eq!(a, b, max_relative = 1e-9);
 ```
 
 ### mint interop

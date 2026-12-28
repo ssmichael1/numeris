@@ -34,9 +34,9 @@ The equivalent rotation matrix (rightmost applied first) and the matching
 quaternion composition are
 
 $$
-R = R_x(\varphi)\,R_y(\theta)\,R_z(\psi),
+R = R_z(\psi)\,R_y(\theta)\,R_x(\varphi),
 \qquad
-q = q_x(\varphi) \otimes q_y(\theta) \otimes q_z(\psi).
+q = q_z(\psi) \otimes q_y(\theta) \otimes q_x(\varphi).
 $$
 
 `to_euler()` returns `(roll, pitch, yaw)` in radians. Pitch is clamped to ±π/2 at gimbal lock (pitch = ±90°), where roll and yaw become degenerate.
@@ -51,12 +51,16 @@ let id = Quaternion::<f64>::identity();
 
 // From axis-angle
 let q = Quaternion::from_axis_angle(
-    &Vector::from_array([0.0_f64, 0.0, 1.0]),  // z-axis
+    Vector::from_array([0.0_f64, 0.0, 1.0]),  // z-axis
     std::f64::consts::FRAC_PI_2,               // 90°
 );
 
 // From Euler angles (roll, pitch, yaw in radians — ZYX convention)
-let q_euler = Quaternion::from_euler(0.0_f64, 0.0, std::f64::consts::FRAC_PI_4);
+let (roll, pitch, yaw) = (0.3_f64, -0.2, 0.5);
+let q_euler = Quaternion::from_euler(roll, pitch, yaw);
+let composed = Quaternion::rotz(yaw) * Quaternion::roty(pitch) * Quaternion::rotx(roll);
+let v = Vector::from_array([1.0, 2.0, 3.0]);
+assert!((q_euler * v - composed * v).norm() < 1e-14);
 
 // From rotation matrix (3×3 orthogonal)
 use numeris::Matrix3;
@@ -68,7 +72,7 @@ let qx = Quaternion::rotx(std::f64::consts::PI / 6.0); // 30° around x
 let qy = Quaternion::roty(std::f64::consts::FRAC_PI_4); // 45° around y
 let qz = Quaternion::rotz(std::f64::consts::FRAC_PI_2); // 90° around z
 
-// Direct construction (auto-normalized)
+// Direct construction preserves the supplied components
 let q_raw = Quaternion::new(1.0_f64, 0.0, 0.0, 0.0);  // identity
 ```
 
@@ -79,7 +83,7 @@ use numeris::{Quaternion, Vector};
 
 // 90° rotation around z-axis
 let q = Quaternion::from_axis_angle(
-    &Vector::from_array([0.0_f64, 0.0, 1.0]),
+    Vector::from_array([0.0_f64, 0.0, 1.0]),
     std::f64::consts::FRAC_PI_2,
 );
 
@@ -163,8 +167,10 @@ $\mathbf{u}_1 \times \mathbf{u}_2$ changes sign when the operands are swapped.
 For unit quaternions, conjugate = inverse:
 
 ```rust
+use numeris::{Quaternion, Vector};
+
 let q = Quaternion::from_axis_angle(
-    &Vector::from_array([0.0_f64, 0.0, 1.0]),
+    Vector::from_array([0.0_f64, 0.0, 1.0]),
     1.0,
 );
 
@@ -173,7 +179,7 @@ let q_inv  = q.inverse();     // same as conjugate for unit quaternions
 
 // q * q^{-1} = identity
 let id = q * q_inv;
-assert!((id.w() - 1.0).abs() < 1e-14);
+assert!((id.w - 1.0).abs() < 1e-14);
 ```
 
 ## Interpolation (SLERP)
@@ -203,7 +209,7 @@ for i in 0..=10 {
 use numeris::Quaternion;
 
 let q = Quaternion::from_axis_angle(
-    &numeris::Vector::from_array([0.0_f64, 0.0, 1.0]),
+    numeris::Vector::from_array([0.0_f64, 0.0, 1.0]),
     1.2,
 );
 
@@ -217,10 +223,10 @@ let (axis, angle) = q.to_axis_angle();
 let (roll, pitch, yaw) = q.to_euler();
 
 // Components
-let w = q.w();
-let x = q.x();
-let y = q.y();
-let z = q.z();
+let w = q.w;
+let x = q.x;
+let y = q.y;
+let z = q.z;
 
 // Normalize (in case of accumulated numerical drift)
 let q_norm = q.normalize();
@@ -238,7 +244,7 @@ R = \begin{bmatrix}
 \end{bmatrix}.
 $$
 
-$R$ is orthogonal with $\det R = +1$; its rows are the direction cosines of the
+$R$ is orthogonal with $\det R = +1$; its columns are the direction cosines of the
 rotated axes. `from_rotation_matrix` inverts this (Shepperd's method, branching on
 the largest of the trace and diagonal entries for numerical robustness). Since
 $R\,\mathbf{v}$ and `q * v` realize the same rotation, `q2 * q1` corresponds to the
@@ -247,13 +253,15 @@ matrix product $R(q_2)\,R(q_1)$.
 ## Operations
 
 ```rust
+use numeris::Quaternion;
+
 let q = Quaternion::rotz(1.0_f64);
 
 // Hamilton product (composition)
 let q2 = q * q;         // 2 radians around z
 
-// Scalar operations
-let q_scaled = q * 2.0; // NOT a unit quaternion — use normalize() after
+// The inverse undoes a rotation
+assert!(((q2 * q.inverse()).w - q.w).abs() < 1e-14);
 
 // Norm (should be ≈ 1.0 for properly constructed quaternions)
 let n = q.norm();
@@ -282,3 +290,28 @@ let q_error  = q_target * q_body_to_eci.inverse();
 let (axis, angle) = q_error.to_axis_angle();
 // |angle| is the pointing error magnitude
 ```
+
+## nalgebra conversions
+
+Enable the [adapter for your nalgebra version](nalgebra.md#choose-your-adapter).
+Both constructors take `(w, x, y, z)`. Raw conversions map nalgebra’s
+`[x, y, z, w]` coordinates to numeris’s scalar-first fields and back.
+
+For example, with nalgebra 0.34 use these dependencies.
+
+```toml
+[dependencies]
+numeris = { version = "0.8", features = ["nalgebra-034"] }
+nalgebra = "0.34"
+```
+
+```rust
+let q = numeris::Quaternion::new(2.0_f64, 0.0, 0.0, 0.0);
+let raw: nalgebra::Quaternion<_> = q.into();
+assert_eq!(raw.coords.as_slice(), &[0.0, 0.0, 0.0, 2.0]);
+let unit = nalgebra::UnitQuaternion::try_from(q).unwrap();
+assert_eq!(numeris::Quaternion::from(unit), numeris::Quaternion::identity());
+```
+
+Conversion to a unit quaternion normalizes finite nonzero input. A zero
+quaternion or any nonfinite component gives `Err(q)` with the original input.

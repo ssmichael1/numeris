@@ -13,8 +13,8 @@ padded real convolution, and **radix-4 stages** (`simd_fft_butterfly4_kernel!`: 
 stages fused per sweep, `w/w²/w³` twiddle tables, trailing radix-2 for odd `log2(n)`).
 The bit-reversal pass is a gather (sequential writes), which measured 5× cheaper than the
 scatter form once the input leaves the cache — at `n = 65536` that pass alone had been two
-thirds of the transform. With it, `DynFft` is level with `rustfft` at L2-streaming sizes and
-1.2–1.3× behind at cache-resident ones. Remaining ideas: a Stockham autosort to drop the
+thirds of the transform. See [FFT measurements](performance.md#fft) for the current
+comparison with rustfft. Remaining ideas: a Stockham autosort to drop the
 permutation pass entirely, multi-stage fusion for L1-resident blocks, and a half-size real 2D
 column pass that skips the Hermitian rebuild.
 
@@ -180,19 +180,15 @@ one of the environments `numeris` must keep working in. So the real competitive 
 | Competitor | no_std? | no-alloc? | Pure Rust? | Notes |
 |---|---|---|---|---|
 | FFTW | ✗ | ✗ | ✗ (C) | Desktop king. Irrelevant on embedded. |
-| RustFFT | ✗ (needs `Vec`) | ✗ | ✓ | Planner-based, SIMD; within ~2× of FFTW. |
+| RustFFT | ✗ (needs `Vec`) | ✗ | ✓ | Planner-based SIMD kernels. |
 | microfft | ✓ | ✓ | ✓ | Fixed power-of-two sizes only; minimal. |
 | CMSIS-DSP | ✓ | ✓ | ✗ (C) | ARM-only, tables baked in. |
 | **numeris fft** | ✓ | ✓ (fixed tier) | ✓ | Integrated with `Complex`, `simd::`, `DynMatrix`. |
 
-**Goal:** be the cleanest pure-Rust FFT that also runs on embedded, integrated with the
-rest of the crate. On desktop, land within a small constant factor of FFTW (radix-2/4 +
-SIMD); the original target was ~2–4× slower, and the shipped `DynFft` measures within
-~1.0–1.3× of rustfft (see [Performance](performance.md#fft)). That is entirely acceptable
-for the audience — they pick `numeris` for portability and zero C deps, not peak throughput.
-
-Explicitly a **non-goal:** matching FFTW/RustFFT desktop throughput. Say so in the module
-rustdoc so expectations are set.
+The fixed-size tier prioritizes portability without a heap. For desktop
+workloads, see [the measured comparison with rustfft](performance.md#fft).
+The benchmark uses precomputed plans and scratch buffers for both libraries.
+It does not measure FFTW.
 
 ## 2. Two-tier structure (mirrors `estimate` / `optim` / `dynmatrix`)
 

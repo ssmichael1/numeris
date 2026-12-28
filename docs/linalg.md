@@ -1,21 +1,53 @@
 # Linear Algebra
 
-numeris provides six matrix decompositions, each available as:
-
-- **Free functions** operating in-place on `&mut impl MatrixMut<T>` — work on both `Matrix` and `DynMatrix`
-- **Wrapper structs** with `solve()`, `inverse()`, `det()` convenience methods
-- **Matrix convenience methods** — `a.lu()`, `a.cholesky()`, etc.
+Use `a.solve(&b)` for a single square system. For repeated solves, factor
+the matrix once and reuse the decomposition. Fixed-size operations are built
+in. [Dynamic matrices](dynmatrix.md) require `alloc`.
 
 ## Overview
 
-| Decomposition | Struct | Dynamic wrapper | Use case |
+| Problem | Method | Fixed-size result | Dynamic result |
 |---|---|---|---|
-| LU | `LuDecomposition` | `DynLu` | General square systems, det, inverse |
-| Cholesky | `CholeskyDecomposition` | `DynCholesky` | SPD / Hermitian PD systems |
-| QR | `QrDecomposition` | `DynQr` | Least-squares, orthogonal basis |
-| SVD | `SvdDecomposition` | `DynSvd` | Rank, condition number, pseudoinverse |
-| Symmetric Eigen | `SymmetricEigen` | `DynSymmetricEigen` | Real eigenvalues, eigenvectors |
-| Schur | `SchurDecomposition` | `DynSchur` | General eigenvalues (complex pairs) |
+| General square system, determinant or inverse | [LU](#lu-decomposition) | `LuDecomposition` | `DynLu` |
+| Symmetric or Hermitian positive-definite system | Cholesky | `CholeskyDecomposition` | `DynCholesky` |
+| Full-rank least squares or an orthogonal basis | QR | `QrDecomposition` | `DynQr` |
+| Rank, condition number or pseudoinverse | SVD | `SvdDecomposition` | `DynSvd` |
+| Symmetric or Hermitian eigenproblem | Symmetric eigen | `SymmetricEigen` | `DynSymmetricEigen` |
+| General real matrix with possibly complex eigenvalues | Real Schur | `SchurDecomposition` | `DynSchur` |
+
+Call methods such as `a.lu()` or `a.cholesky()` to get the wrappers above.
+The in-place functions accept `&mut impl MatrixMut<T>` for either storage type.
+Enable [complex numbers](#complex-matrices) for complex inputs to all methods
+in the table except real Schur.
+
+## In-place factorization
+
+Use these functions from `numeris::linalg` to overwrite an existing buffer.
+They accept fixed and dynamic matrices, custom `MatrixMut` storage and
+[compatible nalgebra views](matrix.md#nalgebra-interop). The caller supplies
+the work slices. No heap allocation is required.
+
+| Factorization | Input and workspace | Using the result |
+|---|---|---|
+| `lu_in_place` | Square N×N, N permutation indices | `lu_solve` takes the packed factors, permutation, right-hand side and output. |
+| `cholesky_in_place` | Lower triangle of a positive-definite N×N matrix | Solve with `forward_substitute` then `back_substitute_lt`. The upper triangle stays unchanged. |
+| `qr_in_place` | M×N with M ≥ N, N scalars in `tau` | Use `form_q` for thin M×N Q and `copy_r` for N×N R. |
+| `qr_col_pivot_in_place` | Same as QR with N ≤ 64 and N permutation indices | Column j of QR corresponds to input column `perm[j]`. Rank deficiency is allowed. |
+
+```rust
+use numeris::{Matrix, linalg::{lu_in_place, lu_solve}};
+let mut a = Matrix::new([[0.0_f64, 2.0], [1.0, 3.0]]);
+let mut perm = [0; 2];
+lu_in_place(&mut a, &mut perm).unwrap();
+let mut x = [0.0; 2];
+lu_solve(&a, &perm, &[4.0, 7.0], &mut x);
+assert_eq!(x, [1.0, 2.0]);
+```
+
+Both QR forms store Householder vectors below the diagonal. Use
+`apply_qh_in_place` on a length-M vector to apply the full conjugate
+transpose without forming Q. Invalid dimensions or workspace lengths panic.
+A numerical error can leave partial factors in the input and workspace.
 
 ## LU Decomposition
 
@@ -316,7 +348,7 @@ let inv = a.inverse().unwrap();
 Enable the `complex` feature to use decompositions with complex elements:
 
 ```toml
-numeris = { version = "0.7", features = ["complex"] }
+numeris = { version = "0.8", features = ["complex"] }
 ```
 
 ```rust

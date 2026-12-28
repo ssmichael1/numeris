@@ -5,10 +5,25 @@ Ten probability distributions, each implementing `ContinuousDistribution<T>` or 
 Requires the `stats` Cargo feature (implies `special`):
 
 ```toml
-numeris = { version = "0.7", features = ["stats"] }
+numeris = { version = "0.8", features = ["stats"] }
 ```
 
 All distributions work with `f32` and `f64`, are no-std compatible, and have no heap allocation.
+
+## Distribution Summary Table
+
+| Distribution | Type | Parameters | Mean | Variance |
+|---|---|---|---|---|
+| `Normal` | Continuous | μ, σ | μ | σ² |
+| `Uniform` | Continuous | a, b | (a+b)/2 | (b-a)²/12 |
+| `Exponential` | Continuous | λ | 1/λ | 1/λ² |
+| `Gamma` | Continuous | α, β | α/β | α/β² |
+| `Beta` | Continuous | α, β | α/(α+β) | αβ/((α+β)²(α+β+1)) |
+| `ChiSquared` | Continuous | k | k | 2k |
+| `StudentT` | Continuous | ν | 0 (ν>1) | ν/(ν-2) (ν>2) |
+| `Bernoulli` | Discrete | p | p | p(1-p) |
+| `Binomial` | Discrete | n, p | np | np(1-p) |
+| `Poisson` | Discrete | λ | λ | λ |
 
 ## Distribution Traits
 
@@ -259,21 +274,6 @@ let c5 = pois.cdf(5);    // P(X≤5) ≈ 0.9161
 assert_eq!(pois.mean(), 3.0);
 assert_eq!(pois.variance(), 3.0);
 ```
-
-## Distribution Summary Table
-
-| Distribution | Type | Parameters | Mean | Variance |
-|---|---|---|---|---|
-| `Normal` | Continuous | μ, σ | μ | σ² |
-| `Uniform` | Continuous | a, b | (a+b)/2 | (b-a)²/12 |
-| `Exponential` | Continuous | λ | 1/λ | 1/λ² |
-| `Gamma` | Continuous | α, β | α/β | α/β² |
-| `Beta` | Continuous | α, β | α/(α+β) | αβ/((α+β)²(α+β+1)) |
-| `ChiSquared` | Continuous | k | k | 2k |
-| `StudentT` | Continuous | ν | 0 (ν>1) | ν/(ν-2) (ν>2) |
-| `Bernoulli` | Discrete | p | p | p(1-p) |
-| `Binomial` | Discrete | n, p | np | np(1-p) |
-| `Poisson` | Discrete | λ | λ | λ |
 
 ## Random Sampling
 

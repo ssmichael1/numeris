@@ -193,4 +193,11 @@ pub trait MatrixMut<T>: MatrixRef<T> {
 
     /// Mutable contiguous slice of column `col` from row `row_start` to end.
     fn col_as_mut_slice(&mut self, col: usize, row_start: usize) -> &mut [T];
+
+    /// Optionally borrow two distinct full columns together for SIMD updates.
+    /// Implementations may return `None` to use element-wise updates instead.
+    #[inline]
+    fn col_pair_mut(&mut self, _a: usize, _b: usize) -> Option<(&mut [T], &mut [T])> {
+        None
+    }
 }

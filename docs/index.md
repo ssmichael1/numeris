@@ -1,80 +1,151 @@
-# numeris
+---
+hide:
+  - navigation
+  - toc
+---
 
-**A mostly self-contained numerical algorithms library with minimal external dependencies.**
+<div class="home" markdown="1">
+<div class="hero" markdown="1">
+<div markdown="1">
 
-numeris is suitable for use on **embedded microprocessors** with no operating system or heap allocation (`no-std`), while still taking advantage of SIMD instructions to be highly performant on more capable hardware. The same code compiles and runs correctly in both environments.
+# Numeris
 
-Numeris API reference is [here](https://docs.rs/numeris/)
+<p class="lead">Numerical computing in pure Rust</p>
 
-!!! note "Pre-1.0"
-    The API is stabilizing. Minor breaking changes may still land before 1.0 and are noted in the changelog.
+Solve linear systems, integrate differential equations and process signals.
+Use the same algorithms on bare-metal devices and desktop CPUs.
 
-## Feature Highlights
+**Using nalgebra?** Run LU, Cholesky and QR directly on your existing matrices with the adapters for 0.33, 0.34 and 0.35.
 
-| Area | What's included |
-|---|---|
-| **Matrix** | Stack-allocated `Matrix<T, M, N>` with const-generic dimensions; `DynMatrix<T>` for runtime sizes |
-| **Linear Algebra** | LU, Cholesky, QR, SVD, symmetric eigendecomposition, real Schur decomposition |
-| **ODE** | Fixed-step RK4 + 7 adaptive Runge-Kutta solvers + RODAS4 stiff solver |
-| **Optimization** | Brent, Newton, BFGS, Gauss-Newton, Levenberg-Marquardt |
-| **State Estimation** | EKF, UKF, SR-UKF, CKF, RTS smoother, batch least-squares |
-| **Interpolation** | Linear, Hermite, Lagrange, cubic spline, bilinear |
-| **Image Processing** | 2D convolution, Gaussian/box blur, Sobel/Scharr gradients, morphology (Van Herk), Canny, Harris/Shi-Tomasi corners, Otsu/adaptive thresholding |
-| **Quadrature** | Gauss-Legendre (N=1–10, 15, 20), adaptive Simpson, composite trapezoid/Simpson |
-| **FFT** | Fixed-size no-alloc complex/real FFT, `DynFft` for any length (Bluestein), 2D `DynFft2`, FFT convolution, `fftshift` |
-| **Special Functions** | gamma, lgamma, digamma, beta, betainc, incomplete gamma, erf |
-| **Statistics** | 10 distributions (Normal, Gamma, Beta, Student's t, Poisson, …) |
-| **Digital Control** | Butterworth/Chebyshev IIR filters, PID controller |
-| **Quaternion** | Unit quaternion rotations, SLERP, Euler angles, rotation matrices |
-| **SIMD** | NEON (aarch64), SSE2/AVX/AVX-512 (x86_64) — always-on, no feature flag; optional runtime CPU dispatch on x86_64 |
+<div class="actions" markdown="1">
 
-## Quick Start
+[Use with nalgebra :material-arrow-right:](nalgebra.md){ .md-button .md-button--primary }
+[Getting started](getting-started.md){ .md-button }
+[API reference :material-arrow-top-right:](https://docs.rs/numeris/){ .api-link }
 
-Add to `Cargo.toml`:
+</div>
+</div>
+<canvas class="surface" aria-hidden="true"></canvas>
+</div>
+
+## Quick start
+
+<div class="example" markdown="1">
+<div markdown="1">
+
+With Rust 1.89 or later, add Numeris to `Cargo.toml`.
 
 ```toml
 [dependencies]
-numeris = "0.6"
+numeris = "0.8"
 ```
+
+Solve $Ax=b$ in `src/main.rs` and check the residual with `cargo run`.
 
 ```rust
 use numeris::{Matrix, Vector};
 
-// Solve Ax = b
-let a = Matrix::new([
-    [2.0_f64, 1.0, -1.0],
-    [-3.0, -1.0,  2.0],
-    [-2.0,  1.0,  2.0],
-]);
-let b = Vector::from_array([8.0, -11.0, -3.0]);
-let x = a.solve(&b).unwrap(); // x = [2, 3, -1]
+fn main() {
+    let a = Matrix::new([
+        [3.0_f64, 1.0],
+        [1.0, 2.0],
+    ]);
+    let b = Vector::from_array([9.0, 8.0]);
+    let x = a.solve(&b).unwrap();
 
-// Cholesky decomposition
-let spd = Matrix::new([[4.0_f64, 2.0], [2.0, 3.0]]);
-let inv = spd.cholesky().unwrap().inverse();
-
-// Symmetric eigendecomposition
-let sym = Matrix::new([[4.0_f64, 1.0], [1.0, 3.0]]);
-let eig = sym.eig_symmetric().unwrap();
-let vals = eig.eigenvalues();   // sorted ascending
-let vecs = eig.eigenvectors();  // columns = eigenvectors
-
-// Quaternion rotation
-use numeris::Quaternion;
-let q = Quaternion::from_axis_angle(
-    &Vector::from_array([0.0, 0.0, 1.0]),
-    std::f64::consts::FRAC_PI_2,
-);
-let v = Vector::from_array([1.0, 0.0, 0.0]);
-let rotated = q * v; // ≈ [0, 1, 0]
+    let residual = a * x - b;
+    assert!(residual.norm() < 1e-12);
+    println!("{:?}", x.as_slice());
+}
 ```
 
-## Navigation
+</div>
+<figure class="solution">
+  <figcaption>Solution of the linear system</figcaption>
+  <svg viewBox="0 0 440 288" role="img" aria-label="The lines 3x plus y equals 9 and x plus 2y equals 8 intersect at x equals 2, y equals 3.">
+    <path class="gridlines" d="M48 24H408 M48 60H408 M48 96H408 M48 132H408 M48 168H408 M48 204H408 M48 240H408 M48 24V240 M108 24V240 M168 24V240 M228 24V240 M288 24V240 M348 24V240 M408 24V240"/>
+    <path class="axes" d="M48 24V240H408"/>
+    <g text-anchor="middle">
+      <text x="48" y="260">0</text><text x="108" y="260">1</text><text x="168" y="260">2</text>
+      <text x="228" y="260">3</text><text x="288" y="260">4</text><text x="348" y="260">5</text>
+      <text x="408" y="260">6</text><text x="228" y="280">x</text>
+      <text x="32" y="245">0</text><text x="32" y="209">1</text><text x="32" y="173">2</text>
+      <text x="32" y="137">3</text><text x="32" y="101">4</text><text x="32" y="65">5</text>
+      <text x="32" y="29">6</text><text x="12" y="137">y</text>
+    </g>
+    <path d="M108 24L228 240" stroke="var(--blue)" stroke-width="3"/>
+    <path d="M48 96L408 204" stroke="var(--teal)" stroke-width="3" stroke-dasharray="8 4"/>
+    <circle cx="168" cy="132" r="6" fill="currentColor" stroke="var(--md-default-bg-color)" stroke-width="2"/>
+    <text x="182" y="119" font-weight="700">(2, 3)</text>
+  </svg>
+  <div class="legend"><span>3x + y = 9</span><span>x + 2y = 8</span></div>
+</figure>
+</div>
 
-- **[Getting Started](getting-started.md)** — installation, feature flags, first examples
-- **Module docs** — detailed pages for each module (use the top tabs)
-- **[Performance](performance.md)** — benchmark numbers vs. nalgebra and faer, matmul micro-kernels, `rayon`
-- **[SIMD & Runtime Dispatch](simd.md)** — SIMD tiers, compile-time vs. runtime selection, the `runtime-dispatch` feature
-- **[No-std / Embedded](no-std.md)** — usage without std or heap allocation
-- **[Design](design.md)** — architectural decisions and trait hierarchy
-- **[API Reference ↗](https://docs.rs/numeris)** — full rustdoc on docs.rs
+## Find a module
+
+<div class="modules" markdown="1">
+<div markdown="1">
+
+### :material-matrix: Linear algebra
+
+[Fixed-size matrices](matrix.md) · [Dynamic matrices](dynmatrix.md)
+
+[Solvers and decompositions](linalg.md) · [Quaternions](quaternion.md)
+
+</div>
+<div markdown="1">
+
+### :material-chart-bell-curve-cumulative: Numerical methods
+
+[ODE integration](ode.md) · [Optimization](optim.md)
+
+[Quadrature](quad.md) · [Interpolation](interp.md)
+
+</div>
+<div markdown="1">
+
+### :material-sine-wave: Signals and images
+
+[Fourier transforms](fft.md) · [Digital control](control.md)
+
+[Image processing](imageproc.md)
+
+</div>
+<div markdown="1">
+
+### :material-chart-scatter-plot: Statistics and estimation
+
+[Distributions](stats.md) · [Special functions](special.md)
+
+[Kalman filters and smoothing](estimate.md)
+
+</div>
+</div>
+
+## Configure your build
+
+<div class="targets" markdown="1">
+<div markdown="1">
+
+### Embedded
+
+Fixed-size operations run without a heap. Disable default features for `no_std` and add `alloc` when you need dynamic matrices.
+
+[Embedded guide :material-arrow-right:](no-std.md)
+
+</div>
+<div markdown="1">
+
+### Desktop and server
+
+Use [SIMD](simd.md) on supported CPUs and enable Rayon for parallel image filters and 2D FFT batches.
+
+[Explore benchmarks :material-arrow-right:](performance.md)
+
+</div>
+</div>
+
+[Cargo features](getting-started.md#cargo-features) · [Library design](design.md) · [Changelog and breaking changes](https://github.com/ssmichael1/numeris/blob/main/CHANGELOG.md)
+
+</div>

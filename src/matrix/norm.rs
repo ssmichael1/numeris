@@ -3,10 +3,23 @@ use crate::traits::{FloatScalar, LinalgScalar, Scalar};
 use crate::Matrix;
 use num_traits::{Float, One, Zero};
 
+// Keep the compensated sum and its original iteration order for ordinary
+// inputs. If squaring lost the scale, hypot avoids forming unscaled squares.
+#[inline]
+pub(crate) fn finish_norm<T: LinalgScalar>(sum: T::Real, values: &[T]) -> T::Real {
+    if sum.is_normal() {
+        return sum.sqrt();
+    }
+    values
+        .iter()
+        .fold(T::Real::zero(), |n, x| n.hypot(x.modulus()))
+}
+
 // ── Vector norms ────────────────────────────────────────────────────
 
 impl<T: Scalar, const N: usize> Vector<T, N> {
-    /// Squared L2 norm (dot product with self). No sqrt, works with integers.
+    /// Squared L2 norm. For complex floats, returns the sum of squared
+    /// moduli with zero imaginary part.
     ///
     /// ```
     /// use numeris::Vector;
@@ -17,7 +30,7 @@ impl<T: Scalar, const N: usize> Vector<T, N> {
     /// assert_eq!(vi.norm_squared(), 25);
     /// ```
     pub fn norm_squared(&self) -> T {
-        self.dot(self)
+        crate::simd::complex_norm_squared(self.as_slice()).unwrap_or_else(|| self.dot(self))
     }
 }
 
@@ -42,7 +55,7 @@ impl<T: LinalgScalar, const N: usize> Vector<T, N> {
             comp = (t - sum) - y;
             sum = t;
         }
-        sum.sqrt()
+        finish_norm(sum, self.as_slice())
     }
 
     /// L1 norm (sum of absolute values / moduli).
@@ -78,6 +91,7 @@ impl<T: LinalgScalar, const N: usize> Vector<T, N> {
     /// ```
     pub fn normalize(&self) -> Self {
         let n = self.norm();
+        assert!(!n.is_zero(), "cannot normalize a zero vector");
         *self * T::from_real(<T::Real as One>::one() / n)
     }
 }
@@ -102,8 +116,12 @@ impl<T: FloatScalar, const M: usize, const N: usize> Matrix<T, M, N> {
 // ── Matrix norms ────────────────────────────────────────────────────
 
 impl<T: Scalar, const M: usize, const N: usize> Matrix<T, M, N> {
-    /// Squared Frobenius norm (sum of all elements squared). No sqrt.
+    /// Squared Frobenius norm. For complex floats, returns the sum of squared
+    /// moduli with zero imaginary part.
     pub fn frobenius_norm_squared(&self) -> T {
+        if let Some(sum) = crate::simd::complex_norm_squared(self.as_slice()) {
+            return sum;
+        }
         let mut sum = T::zero();
         for i in 0..M {
             for j in 0..N {
@@ -135,7 +153,7 @@ impl<T: LinalgScalar, const M: usize, const N: usize> Matrix<T, M, N> {
                 sum = t;
             }
         }
-        sum.sqrt()
+        finish_norm(sum, self.as_slice())
     }
 
     /// Infinity norm (maximum row sum of moduli).
@@ -211,6 +229,22 @@ mod tests {
     fn vector_norm_l1() {
         let v = Vector::from_array([1.0_f64, -2.0, 3.0]);
         assert!((v.norm_l1() - 6.0).abs() < 1e-12);
+    }
+
+    #[test]
+    #[should_panic(expected = "cannot normalize a zero vector")]
+    fn zero_vector_normalize() {
+        Vector::<f64, 2>::zeros().normalize();
+    }
+
+    #[test]
+    fn extreme_norms() {
+        for scale in [1e-200_f64, 1e200] {
+            let v = Vector::from_array([3.0 * scale, 4.0 * scale]);
+            assert!((v.norm() / scale - 5.0).abs() < 1e-14);
+            assert!((v.frobenius_norm() / scale - 5.0).abs() < 1e-14);
+            assert!((v.normalize()[0] - 0.6).abs() < 1e-14);
+        }
     }
 
     #[test]

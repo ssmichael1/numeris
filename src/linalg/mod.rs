@@ -1,3 +1,19 @@
+//! Matrix factorizations and allocation-free in-place solvers.
+//!
+//! [`lu_in_place`] and [`cholesky_in_place`] overwrite square inputs.
+//! [`qr_in_place`] and [`qr_col_pivot_in_place`] accept tall or square inputs.
+//! Use [`form_q`] and [`copy_r`] to unpack either QR factorization.
+//!
+//! ```
+//! use numeris::{Matrix, linalg::{lu_in_place, lu_solve}};
+//! let mut a = Matrix::new([[0.0_f64, 2.0], [1.0, 3.0]]);
+//! let mut perm = [0; 2];
+//! lu_in_place(&mut a, &mut perm).unwrap();
+//! let mut x = [0.0; 2];
+//! lu_solve(&a, &perm, &[4.0, 7.0], &mut x);
+//! assert_eq!(x, [1.0, 2.0]);
+//! ```
+
 pub(crate) mod cholesky;
 pub(crate) mod expm;
 pub(crate) mod hessenberg;
@@ -7,12 +23,16 @@ pub(crate) mod schur;
 pub(crate) mod svd;
 pub(crate) mod symmetric_eigen;
 
-pub use cholesky::CholeskyDecomposition;
-pub use cholesky::{cholesky_rank1_downdate, cholesky_rank1_update};
+pub use cholesky::{
+    back_substitute_lt, cholesky_in_place, cholesky_rank1_downdate, cholesky_rank1_update,
+    forward_substitute, CholeskyDecomposition,
+};
 pub use expm::expm;
-pub use lu::LuDecomposition;
-pub use qr::QrDecomposition;
-pub use qr::QrPivotDecomposition;
+pub use lu::{lu_in_place, lu_solve, LuDecomposition};
+pub use qr::{
+    apply_qh_inplace as apply_qh_in_place, copy_r, form_q, qr_col_pivot_in_place, qr_in_place,
+    QrDecomposition, QrPivotDecomposition,
+};
 pub use schur::SchurDecomposition;
 pub use svd::SvdDecomposition;
 pub use symmetric_eigen::SymmetricEigen;
@@ -82,37 +102,33 @@ pub(crate) fn restore_upper<T: LinalgScalar>(a: &mut impl MatrixMut<T>, scale: T
     }
 }
 
-/// Get mutable references to sub-column slices of two different columns
-/// simultaneously.
-///
-/// Returns `(a_slice, b_slice)` where:
-/// - `a_slice = &mut m[row_start..nrows, col_a]`
-/// - `b_slice = &mut m[row_start..nrows, col_b]`
-///
-/// # Panics
-///
-/// Panics if `col_a == col_b` — the disjointness of the two slices is what
-/// makes the aliasing below sound, so it is checked in release builds too.
+/// Compute a scale from two column tails, then subtract scale * source from destination.
+/// Safe custom storage can decline a simultaneous borrow and use the scalar loop.
 #[inline]
-#[allow(unsafe_code)] // audited exception to the crate-wide deny; see lib.rs
-pub(crate) fn split_two_col_slices<T>(
+fn update_column<T: LinalgScalar>(
     m: &mut impl MatrixMut<T>,
-    col_a: usize,
-    col_b: usize,
-    row_start: usize,
-) -> (&mut [T], &mut [T]) {
-    assert_ne!(col_a, col_b, "split_two_col_slices: columns must differ");
-    let ptr = m as *mut dyn MatrixMut<T>;
-    // SAFETY: two exclusive reborrows of the same matrix coexist here, which is
-    // sound only because they reach *disjoint* memory: `col_a != col_b`
-    // (asserted above), and `MatrixMut` hands out each column as a separate
-    // non-overlapping contiguous region, so no aliasing `&mut` to the same
-    // bytes ever exist. Both reborrows derive from the same raw pointer, so
-    // creating the second does not invalidate the first's provenance.
-    let a = unsafe { &mut *ptr }.col_as_mut_slice(col_a, row_start);
-    // SAFETY: as above — the same argument, reaching the second disjoint column.
-    let b = unsafe { &mut *ptr }.col_as_mut_slice(col_b, row_start);
-    (a, b)
+    src: usize,
+    dst: usize,
+    start: usize,
+    scale: impl FnOnce(&[T], &[T]) -> T,
+) -> T {
+    if let Some((x, y)) = m.col_pair_mut(src, dst) {
+        let (x, y) = (&x[start..], &mut y[start..]);
+        assert_eq!(x.len(), y.len());
+        let factor = scale(x, y);
+        crate::simd::axpy_neg_dispatch(y, factor, x);
+        factor
+    } else {
+        let (x, y) = (m.col_as_slice(src, start), m.col_as_slice(dst, start));
+        assert_eq!(x.len(), y.len());
+        let factor = scale(x, y);
+        for i in start..m.nrows() {
+            let x = *m.get(i, src);
+            let y = m.get_mut(i, dst);
+            *y = *y - factor * x;
+        }
+        factor
+    }
 }
 
 /// Errors from linear algebra operations.

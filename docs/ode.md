@@ -2,7 +2,12 @@
 
 numeris provides fixed-step and adaptive ODE integrators for non-stiff and stiff systems. All explicit solvers work on `Matrix<T, M, N>` states (including `Vector<T, N>` = `Matrix<T, N, 1>`) with closure-based dynamics functions — enabling both vector ODE and matrix ODE integration (e.g., state transition matrices, matrix Riccati equations). Rosenbrock (stiff) solvers operate on vector states only.
 
-Requires the `ode` feature.
+Enable `ode` for fixed-step and adaptive integration without a heap.
+[Dense output](#dense-output-interpolation) also requires `std`, enabled by default.
+
+```toml
+numeris = { version = "0.8", features = ["ode"] }
+```
 
 ## Fixed-Step RK4
 
@@ -115,6 +120,11 @@ let settings = AdaptiveSettings {
 ```
 
 ### Starting step and warm start
+
+When the start and end times coincide, adaptive Runge–Kutta and Rosenbrock
+solvers return the initial state without taking a step or evaluating the
+derivative. There is no dense output. With no initial step hint, `next_step`
+is zero. Leave `initial_step` unset on the next integration in that case.
 
 With `initial_step: None` the first step comes from the Hairer–Nørsett–Wanner
 starting-step heuristic (*Solving ODEs I*, §II.4): two probe evaluations of `f`

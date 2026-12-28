@@ -5,24 +5,19 @@ Pure-Rust, no-std-compatible FFT integrated with the crate's `Complex` and SIMD 
 Requires the `fft` Cargo feature:
 
 ```toml
-numeris = { version = "0.7", features = ["fft"] }
+numeris = { version = "0.8", features = ["fft"] }
 ```
 
-## Not FFTW
+## Choose a transform
 
-FFTW's speed comes from runtime planning, autotuned codelets, and a large C codebase, none
-of which fits a pure-Rust library that must also build under `no_std` with no allocator.
-The goal here is a portable, zero-C-dependency FFT integrated with the rest of the crate:
-`Complex`, `DynMatrix`, the SIMD kernels, and `imageproc`. Matching FFTW's peak
-throughput is an explicit non-goal, but the gap is a modest constant factor, not an order
-of magnitude: the `DynFft` power-of-two path measures within about 1.0–1.3× of
-[rustfft](https://docs.rs/rustfft) (which is itself generally within ~1.5× of FFTW), so
-expect FFTW to be faster by roughly 1.5–2× at cache-resident sizes and about level once the
-transform streams from L2. See [Performance](performance.md#fft) for the measured table.
-The no-alloc fixed-size tier is the part FFTW and rustfft have no counterpart for.
+Use a fixed transform when the length is a power of two known at compile
+time and fits on the stack. For other lengths, create a runtime plan once
+and reuse it. For real input, choose a real transform to avoid storing the
+redundant half of the spectrum. See [benchmarks](performance.md#fft) and
+[FFT design notes](design-fft.md) for implementation details.
 
 Sign convention: the forward transform uses $X_k = \sum_n x_n\, e^{-2\pi i kn/N}$; the
-inverse is normalized by $1/N$ so that `ifft(fft(x)) == x`.
+inverse is normalized by $1/N$ so that a round trip recovers the input up to floating-point error.
 
 ## API tiers
 

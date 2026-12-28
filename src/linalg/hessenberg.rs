@@ -1,4 +1,4 @@
-use crate::linalg::split_two_col_slices;
+use crate::linalg::update_column;
 use crate::traits::{LinalgScalar, MatrixMut};
 use num_traits::Zero;
 
@@ -64,12 +64,10 @@ pub fn hessenberg<T: LinalgScalar>(a: &mut impl MatrixMut<T>, q: &mut impl Matri
         // Note: column k is NOT included because the reflector was computed from it;
         // the result for column k is set explicitly below (a[k+1,k] = -sigma).
         for j in (k + 1)..n {
-            let mut dot = *a.get(k + 1, j); // v[0]=1, conj(1)=1
-            {
-                let (v_slice, a_j_slice) = split_two_col_slices(a, k, j, k + 2);
-                dot = (dot + crate::simd::dotc_dispatch(v_slice, a_j_slice)) * tau;
-                crate::simd::axpy_neg_dispatch(a_j_slice, dot, v_slice);
-            }
+            let head = *a.get(k + 1, j);
+            let dot = update_column(a, k, j, k + 2, |x, y| {
+                (head + crate::simd::dotc_dispatch(x, y)) * tau
+            });
             *a.get_mut(k + 1, j) = *a.get(k + 1, j) - dot;
         }
 
