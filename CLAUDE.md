@@ -246,11 +246,11 @@ src/
 │   └── linalg.rs       # DynLu, DynCholesky, DynQr, DynSvd, DynSymmetricEigen, DynSchur wrappers
 ├── linalg/
 │   ├── mod.rs          # LinalgError
-│   ├── lu.rs           # LU decomposition, solve, inverse, det
+│   ├── lu.rs           # LU decomposition, solve, scaled small inverses with LU fallback, det
 │   ├── cholesky.rs     # Cholesky decomposition, solve, inverse, det, ln_det
 │   ├── qr.rs           # QR decomposition, least-squares solve, det
 │   ├── svd.rs          # Householder bidiagonalization with phase absorption, Golub-Kahan QR
-│   ├── symmetric_eigen.rs # Householder tridiagonalization, symmetric QR, SymmetricEigen wrapper
+│   ├── symmetric_eigen.rs # Tridiagonalization (Givens for fixed real 3×3), symmetric QR, SymmetricEigen wrapper
 │   ├── hessenberg.rs   # Hessenberg reduction via Householder similarity transforms
 │   └── schur.rs        # Francis double-shift QR, SchurDecomposition wrapper, eigenvalue extraction
 ├── ode/                # (requires `ode` feature)

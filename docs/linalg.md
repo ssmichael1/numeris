@@ -51,7 +51,7 @@ let x2 = a.solve(&b).unwrap();
 ```
 
 !!! note "Small matrices"
-    For N ≤ 4, `inverse()` and `det()` use direct closed-form formulas (adjugate method), bypassing LU entirely. This is 2–3x faster than the general path.
+    For fixed sizes up to 4×4, `inverse()` scales the matrix by its largest entry magnitude before evaluating cofactors. This prevents a change of units from driving the determinant out of range. A small normalized determinant triggers a pivoted LU solve to check individual pivots.
 
 ## Cholesky Decomposition
 
@@ -240,7 +240,7 @@ A = Q \Lambda Q^{H},
 \qquad \Lambda = \operatorname{diag}(\lambda_0 \le \lambda_1 \le \cdots),
 $$
 
-with `Q` orthogonal — its columns are the orthonormal eigenvectors.
+with orthonormal eigenvectors in the columns of `Q`. For a repeated eigenvalue, any orthonormal basis of the corresponding eigenspace is valid. Check reconstruction and orthogonality when comparing solvers. The fixed real 3×3 solver uses a Givens rotation followed by tridiagonal QR.
 
 ```rust
 use numeris::Matrix;
