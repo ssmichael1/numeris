@@ -3,6 +3,7 @@
 ## 0.7.2
 
 - Real symmetric 3×3 matrices with repeated eigenvalues now retain an orthonormal eigenbasis ([#52](https://github.com/ssmichael1/numeris/pull/52)).
+- Fixed-size inverses through 4×4 now scale the input before forming cofactors and use pivoted LU when the normalized determinant is small ([#53](https://github.com/ssmichael1/numeris/pull/53)).
 
 ## 0.7.1
 
