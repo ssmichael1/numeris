@@ -42,7 +42,8 @@
 //! - [`linalg`] — LU (partial pivoting), Cholesky (A = LL^H), QR (Householder),
 //!   SVD (Householder bidiagonalization + Golub-Kahan implicit-shift QR),
 //!   symmetric/Hermitian eigendecomposition (Householder tridiagonalization +
-//!   implicit QR with Wilkinson shift), and real Schur decomposition (Hessenberg
+//!   implicit QR with Wilkinson shift, specialized Givens reduction for
+//!   fixed real 3×3 matrices), and real Schur decomposition (Hessenberg
 //!   reduction + Francis double-shift QR). Each provides `solve()`, `inverse()`,
 //!   `det()`, `eigenvalues()`, etc. Free functions operate on
 //!   `&mut impl MatrixMut<T>` for in-place use; wrapper structs offer a

@@ -240,7 +240,7 @@ A = Q \Lambda Q^{\top},
 \qquad \Lambda = \operatorname{diag}(\lambda_0 \le \lambda_1 \le \cdots),
 $$
 
-with `Q` orthogonal — its columns are the orthonormal eigenvectors.
+with orthonormal eigenvectors in the columns of `Q`. For a repeated eigenvalue, any orthonormal basis of the corresponding eigenspace is valid. Check reconstruction and orthogonality when comparing solvers. The fixed real 3×3 solver uses a Givens rotation followed by tridiagonal QR.
 
 ```rust
 use numeris::Matrix;
