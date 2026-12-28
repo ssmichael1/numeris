@@ -1,7 +1,7 @@
 use crate::matrix::vector::Vector;
 use crate::traits::{FloatScalar, LinalgScalar, Scalar};
 use crate::Matrix;
-use num_traits::{Float, One, Zero};
+use num_traits::{Float, Zero};
 
 // Keep the compensated sum and its original iteration order for ordinary
 // inputs. If squaring lost the scale, hypot avoids forming unscaled squares.
@@ -78,9 +78,30 @@ impl<T: LinalgScalar, const N: usize> Vector<T, N> {
         sum
     }
 
+    /// Return a unit vector in the same direction, or `None` if the norm is zero.
+    ///
+    /// The zero check is exact and includes empty vectors.
+    ///
+    /// ```
+    /// use numeris::Vector;
+    /// let v = Vector::from_array([3.0_f64, 4.0]);
+    /// let u = v.try_normalize().unwrap();
+    /// assert!((u.norm() - 1.0).abs() < 1e-12);
+    /// assert!(Vector::<f64, 2>::zeros().try_normalize().is_none());
+    /// ```
+    pub fn try_normalize(&self) -> Option<Self> {
+        let n = self.norm();
+        if n.is_zero() {
+            return None;
+        }
+        let inv = T::from_real(n.recip());
+        Some(*self * inv)
+    }
+
     /// Return a unit vector in the same direction.
     ///
-    /// Panics if the norm is zero.
+    /// # Panics
+    /// Panics if the norm is zero. Use [`Self::try_normalize`] to handle this case.
     ///
     /// ```
     /// use numeris::Vector;
@@ -90,9 +111,8 @@ impl<T: LinalgScalar, const N: usize> Vector<T, N> {
     /// assert!((u[0] - 0.6).abs() < 1e-12);
     /// ```
     pub fn normalize(&self) -> Self {
-        let n = self.norm();
-        assert!(!n.is_zero(), "cannot normalize a zero vector");
-        *self * T::from_real(<T::Real as One>::one() / n)
+        self.try_normalize()
+            .expect("cannot normalize a zero vector")
     }
 }
 
@@ -232,6 +252,12 @@ mod tests {
     }
 
     #[test]
+    fn try_normalize_zero_and_empty() {
+        assert!(Vector::<f64, 2>::zeros().try_normalize().is_none());
+        assert!(Vector::<f64, 0>::zeros().try_normalize().is_none());
+    }
+
+    #[test]
     #[should_panic(expected = "cannot normalize a zero vector")]
     fn zero_vector_normalize() {
         Vector::<f64, 2>::zeros().normalize();
@@ -243,14 +269,15 @@ mod tests {
             let v = Vector::from_array([3.0 * scale, 4.0 * scale]);
             assert!((v.norm() / scale - 5.0).abs() < 1e-14);
             assert!((v.frobenius_norm() / scale - 5.0).abs() < 1e-14);
-            assert!((v.normalize()[0] - 0.6).abs() < 1e-14);
+            assert!((v.try_normalize().unwrap()[0] - 0.6).abs() < 1e-14);
         }
     }
 
     #[test]
     fn vector_normalize() {
         let v = Vector::from_array([3.0_f64, 4.0]);
-        let u = v.normalize();
+        let u = v.try_normalize().unwrap();
+        assert_eq!(u, v.normalize());
         assert!((u.norm() - 1.0).abs() < 1e-12);
         assert!((u[0] - 0.6).abs() < 1e-12);
         assert!((u[1] - 0.8).abs() < 1e-12);

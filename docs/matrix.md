@@ -115,7 +115,7 @@ let d = Matrix3::from_diag(&v);
 For complex floating-point values, `norm_squared()` and
 `frobenius_norm_squared()` sum squared magnitudes. For example, the vector
 `[1, i]` has squared norm `2 + 0i`, while its unconjugated dot product
-with itself is zero. Calling `normalize()` on a zero vector panics.
+with itself is zero.
 Euclidean and Frobenius norms use `hypot` when squaring the components
 causes overflow or underflow.
 
@@ -155,6 +155,20 @@ let hat = v.normalize();       // unit vector
 
 let cross = v.cross(&u);       // 3D cross product → Vector3<f64>
 let outer = v.outer(&u);       // outer product → Matrix<f64, 3, 3>
+```
+
+Use `try_normalize()` when a direction might be undefined, for example when
+two points coincide. It returns `None` for an exactly zero norm, including
+empty vectors. There is no tolerance cutoff. Use `normalize()` when you know
+the vector is nonzero and want a panic if that assumption fails.
+
+```rust
+use numeris::Vector;
+
+let start = Vector::from_array([1.0_f64, 2.0]);
+let end = Vector::from_array([1.0_f64, 2.0]);
+let direction = (end - start).try_normalize();
+assert!(direction.is_none());
 ```
 
 ### nalgebra interop
