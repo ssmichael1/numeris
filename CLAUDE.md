@@ -248,7 +248,7 @@ src/
 │   ├── mod.rs          # LinalgError
 │   ├── lu.rs           # LU decomposition, solve, inverse, det
 │   ├── cholesky.rs     # Cholesky decomposition, solve, inverse, det, ln_det
-│   ├── qr.rs           # QR decomposition, least-squares solve, det
+│   ├── qr.rs           # Scaled QR and pivoted QR, least-squares solve, det
 │   ├── svd.rs          # Householder bidiagonalization, Golub-Kahan QR, SvdDecomposition wrapper
 │   ├── symmetric_eigen.rs # Householder tridiagonalization, symmetric QR, SymmetricEigen wrapper
 │   ├── hessenberg.rs   # Hessenberg reduction via Householder similarity transforms

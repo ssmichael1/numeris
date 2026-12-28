@@ -39,7 +39,7 @@
 //!   Includes `DynLu`, `DynCholesky`, `DynQr`, `DynSvd`, `DynSymmetricEigen`,
 //!   `DynSchur` wrapper structs.
 //!
-//! - [`linalg`] — LU (partial pivoting), Cholesky (A = LL^H), QR (Householder),
+//! - [`linalg`] — LU (relative pivot tests), Cholesky (A = LL^H), QR (scaled Householder),
 //!   SVD (Householder bidiagonalization + Golub-Kahan implicit-shift QR),
 //!   symmetric/Hermitian eigendecomposition (Householder tridiagonalization +
 //!   implicit QR with Wilkinson shift), and real Schur decomposition (Hessenberg

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- QR, pivoted QR, LU and real Schur use scale-aware tests for small pivots and deflation.
+
 ## 0.7.1
 
 - **`nalgebra` feature accepts nalgebra 0.33 through 0.35** ([#50](https://github.com/ssmichael1/numeris/pull/50)).

@@ -1,6 +1,6 @@
 use crate::linalg::hessenberg::hessenberg;
 use crate::linalg::LinalgError;
-use crate::traits::{FloatScalar, MatrixMut};
+use crate::traits::{FloatScalar, MatrixMut, MatrixRef};
 use crate::Matrix;
 use num_traits::{Float, One, Zero};
 
@@ -187,7 +187,7 @@ pub fn francis_qr<T: FloatScalar>(
 #[inline]
 fn householder3<T: Float + Zero + One>(x: T, y: T, z: T) -> (T, T, T, T) {
     let norm = x.hypot(y).hypot(z);
-    if norm <= T::epsilon() {
+    if norm.is_zero() {
         return (T::one(), T::zero(), T::zero(), T::zero());
     }
     let sign = if x >= T::zero() {
@@ -206,7 +206,7 @@ fn householder3<T: Float + Zero + One>(x: T, y: T, z: T) -> (T, T, T, T) {
 #[inline]
 fn householder2<T: Float + Zero + One>(x: T, y: T) -> (T, T, T) {
     let norm = x.hypot(y);
-    if norm <= T::epsilon() {
+    if norm.is_zero() {
         return (T::one(), T::zero(), T::zero());
     }
     let sign = if x >= T::zero() {
@@ -218,6 +218,115 @@ fn householder2<T: Float + Zero + One>(x: T, y: T) -> (T, T, T) {
     let v1 = y / u0;
     let tau = (T::one() + T::one()) / (T::one() + v1 * v1);
     (T::one(), v1, tau)
+}
+
+/// The discriminant is ((a - d)/2)^2 + bc. Subtracting the determinant
+/// from the squared half-trace instead loses the imaginary part of a
+/// small rotation superposed on a large diagonal.
+fn half_trace_and_disc<T: FloatScalar>(a: T, b: T, c: T, d: T) -> (T, T) {
+    let two = T::one() + T::one();
+    let delta = (a - d) / two;
+    ((a + d) / two, delta * delta + b * c)
+}
+
+/// The entries are normalized before forming the discriminant.
+fn schur_2x2<T: FloatScalar>(s: &mut impl MatrixMut<T>, q: &mut impl MatrixMut<T>) {
+    let (a, b, c, d) = (g(s, 0, 0), g(s, 0, 1), g(s, 1, 0), g(s, 1, 1));
+    let (tr, disc) = half_trace_and_disc(a, b, c, d);
+    if disc < T::zero() || c.is_zero() {
+        // Complex pair or already triangular.
+        *q.get_mut(0, 0) = T::one();
+        *q.get_mut(1, 1) = T::one();
+        return;
+    }
+
+    // Both columns of A - lambda2 I are eigenvectors for lambda1 when
+    // nonzero. Pick the larger one to avoid cancellation near a diagonal.
+    let lambda2 = tr - disc.sqrt();
+    let (x, y) = if (a - lambda2).abs().max(c.abs()) >= b.abs().max((d - lambda2).abs()) {
+        (a - lambda2, c)
+    } else {
+        (b, d - lambda2)
+    };
+    let r = x.hypot(y);
+    let (cos, sin) = (x / r, y / r);
+    *q.get_mut(0, 0) = cos;
+    *q.get_mut(1, 0) = sin;
+    *q.get_mut(0, 1) = -sin;
+    *q.get_mut(1, 1) = cos;
+    let qt_a00 = cos * a + sin * c;
+    let qt_a01 = cos * b + sin * d;
+    let qt_a10 = -sin * a + cos * c;
+    let qt_a11 = -sin * b + cos * d;
+    *s.get_mut(0, 0) = qt_a00 * cos + qt_a01 * sin;
+    *s.get_mut(0, 1) = -qt_a00 * sin + qt_a01 * cos;
+    *s.get_mut(1, 0) = T::zero();
+    *s.get_mut(1, 1) = -qt_a10 * sin + qt_a11 * cos;
+}
+
+/// Scale before both Hessenberg reduction and the quadratic Francis shift.
+/// Q is dimensionless. Restore the original units only on S.
+pub(crate) fn schur_in_place<T: FloatScalar>(
+    s: &mut impl MatrixMut<T>,
+    q: &mut impl MatrixMut<T>,
+) -> Result<(), LinalgError> {
+    let n = s.nrows();
+    if n <= 1 {
+        if n == 1 {
+            *q.get_mut(0, 0) = T::one();
+        }
+        return Ok(());
+    }
+    let scale = super::normalize_matrix(s);
+    if n == 2 {
+        schur_2x2(s, q);
+    } else {
+        hessenberg(s, q);
+        francis_qr(s, q, 30 * n)?;
+    }
+    if scale != T::one() {
+        for j in 0..n {
+            crate::simd::scale_in_place_dispatch(s.col_as_mut_slice(j, 0), scale);
+        }
+    }
+    Ok(())
+}
+
+/// Francis QR explicitly zeroes deflated entries. Any remaining nonzero
+/// subdiagonal identifies a 2×2 block, regardless of the original units.
+pub(crate) fn extract_eigenvalues<T: FloatScalar>(
+    s: &impl MatrixRef<T>,
+    re: &mut [T],
+    im: &mut [T],
+) {
+    let n = s.nrows();
+    let mut i = 0;
+    while i < n {
+        if i + 1 < n && !g(s, i + 1, i).is_zero() {
+            let (a, b, c, d) = (
+                g(s, i, i),
+                g(s, i, i + 1),
+                g(s, i + 1, i),
+                g(s, i + 1, i + 1),
+            );
+            let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+            let (tr, disc) = half_trace_and_disc(a / scale, b / scale, c / scale, d / scale);
+            if disc >= T::zero() {
+                let sq = disc.sqrt();
+                re[i] = (tr + sq) * scale;
+                re[i + 1] = (tr - sq) * scale;
+            } else {
+                re[i] = tr * scale;
+                re[i + 1] = re[i];
+                im[i] = (-disc).sqrt() * scale;
+                im[i + 1] = -im[i];
+            }
+            i += 2;
+        } else {
+            re[i] = g(s, i, i);
+            i += 1;
+        }
+    }
 }
 
 /// Real Schur decomposition of a fixed-size square matrix.
@@ -261,79 +370,7 @@ impl<T: FloatScalar, const N: usize> SchurDecomposition<T, N> {
         let mut s = *a;
         let mut q = Matrix::<T, N, N>::zeros();
 
-        if N <= 1 {
-            for i in 0..N {
-                q[(i, i)] = T::one();
-            }
-            return Ok(Self { s, q });
-        }
-
-        // Fast path for 2×2: closed-form Schur decomposition.
-        // If eigenvalues are real, compute Givens rotation to triangularize.
-        // If complex conjugate pair, the 2×2 block is already Schur form, Q = I.
-        if N == 2 {
-            let aa = s[(0, 0)];
-            let bb = s[(0, 1)];
-            let cc = s[(1, 0)];
-            let dd = s[(1, 1)];
-
-            let half = T::one() / (T::one() + T::one());
-            let tr = (aa + dd) * half;
-            let det = aa * dd - bb * cc;
-            let disc = tr * tr - det;
-
-            if disc >= T::zero() - T::epsilon() {
-                // Real eigenvalues: find Givens rotation to triangularize.
-                // Use column of (A - lambda2*I) as Schur vector for lambda1.
-                // This works for both distinct and repeated (defective) eigenvalues.
-                let sqrt_disc = if disc > T::zero() {
-                    disc.sqrt()
-                } else {
-                    T::zero()
-                };
-                let lambda2 = tr - sqrt_disc;
-                let x = aa - lambda2;
-                let y = cc;
-
-                let scale = T::one() + aa.abs() + dd.abs();
-                if y.abs() > T::epsilon() * scale {
-                    let r = x.hypot(y);
-                    let c_rot = x / r;
-                    let s_rot = y / r;
-                    // Q = [[c, -s], [s, c]], S = Q^T A Q
-                    q[(0, 0)] = c_rot;
-                    q[(1, 0)] = s_rot;
-                    q[(0, 1)] = T::zero() - s_rot;
-                    q[(1, 1)] = c_rot;
-                    let qt_a00 = c_rot * aa + s_rot * cc;
-                    let qt_a01 = c_rot * bb + s_rot * dd;
-                    let qt_a10 = (T::zero() - s_rot) * aa + c_rot * cc;
-                    let qt_a11 = (T::zero() - s_rot) * bb + c_rot * dd;
-                    s[(0, 0)] = qt_a00 * c_rot + qt_a01 * s_rot;
-                    s[(0, 1)] = (T::zero() - qt_a00) * s_rot + qt_a01 * c_rot;
-                    s[(1, 0)] = T::zero(); // zero by construction
-                    s[(1, 1)] = (T::zero() - qt_a10) * s_rot + qt_a11 * c_rot;
-                } else if x.abs() > T::epsilon() * scale {
-                    // cc ~ 0 but x nonzero: already upper triangular
-                    q[(0, 0)] = T::one();
-                    q[(1, 1)] = T::one();
-                } else {
-                    // Both x and y near zero: repeated eigenvalue, already diagonal
-                    q[(0, 0)] = T::one();
-                    q[(1, 1)] = T::one();
-                }
-            } else {
-                // Complex conjugate pair: 2×2 block is already Schur form.
-                q[(0, 0)] = T::one();
-                q[(1, 1)] = T::one();
-            }
-
-            return Ok(Self { s, q });
-        }
-
-        hessenberg(&mut s, &mut q);
-        francis_qr(&mut s, &mut q, 30 * N)?;
-
+        schur_in_place(&mut s, &mut q)?;
         Ok(Self { s, q })
     }
 
@@ -356,40 +393,7 @@ impl<T: FloatScalar, const N: usize> SchurDecomposition<T, N> {
     pub fn eigenvalues(&self) -> ([T; N], [T; N]) {
         let mut re = [T::zero(); N];
         let mut im = [T::zero(); N];
-        let eps = T::epsilon();
-
-        let mut i = 0;
-        while i < N {
-            if i + 1 < N && self.s[(i + 1, i)].abs() > eps {
-                // 2×2 block
-                let a = self.s[(i, i)];
-                let b = self.s[(i, i + 1)];
-                let c = self.s[(i + 1, i)];
-                let d = self.s[(i + 1, i + 1)];
-
-                let half = T::one() / (T::one() + T::one());
-                let tr = (a + d) * half;
-                let det = a * d - b * c;
-                let disc = tr * tr - det;
-
-                if disc >= T::zero() {
-                    let sq = disc.sqrt();
-                    re[i] = tr + sq;
-                    re[i + 1] = tr - sq;
-                } else {
-                    let sq = (T::zero() - disc).sqrt();
-                    re[i] = tr;
-                    re[i + 1] = tr;
-                    im[i] = sq;
-                    im[i + 1] = T::zero() - sq;
-                }
-                i += 2;
-            } else {
-                re[i] = self.s[(i, i)];
-                i += 1;
-            }
-        }
-
+        extract_eigenvalues(&self.s, &mut re, &mut im);
         (re, im)
     }
 }

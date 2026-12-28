@@ -5,6 +5,22 @@ use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};
 use crate::Matrix;
 
+/// A reciprocal can overflow for a subnormal pivot even when every
+/// multiplier is bounded by one under partial pivoting.
+#[inline]
+fn divide_column<T: LinalgScalar>(col: &mut [T], pivot: T) {
+    let inv = T::one() / pivot;
+    if inv.modulus().is_normal() {
+        for x in col {
+            *x = *x * inv;
+        }
+    } else {
+        for x in col {
+            *x = super::divide(*x, pivot);
+        }
+    }
+}
+
 /// Perform LU decomposition with partial pivoting, in place.
 ///
 /// On return, `a` contains both L and U packed together:
@@ -29,6 +45,7 @@ pub fn lu_in_place<T: LinalgScalar>(
         perm[i] = i;
     }
 
+    let tol = super::max_abs(a) * T::lepsilon();
     let mut even = true;
 
     for col in 0..n {
@@ -43,7 +60,7 @@ pub fn lu_in_place<T: LinalgScalar>(
             }
         }
 
-        if max_val < T::lepsilon() {
+        if max_val <= tol {
             return Err(LinalgError::Singular);
         }
 
@@ -63,15 +80,7 @@ pub fn lu_in_place<T: LinalgScalar>(
         // 2. AXPY: for each column j > col, a[col+1:n, j] -= a[col, j] * a[col+1:n, col]
         //    Both source and destination are contiguous column slices → SIMD-friendly.
         let pivot = *a.get(col, col);
-        let inv_pivot = T::one() / pivot;
-
-        // Scale sub-column: a[col+1:n, col] /= pivot
-        {
-            let sub_col = a.col_as_mut_slice(col, col + 1);
-            for x in sub_col.iter_mut() {
-                *x = *x * inv_pivot;
-            }
-        }
+        divide_column(a.col_as_mut_slice(col, col + 1), pivot);
 
         // Rank-1 update: a[col+1:n, j] -= a[col, j] * a[col+1:n, col]
         for j in (col + 1)..n {
@@ -108,7 +117,7 @@ pub fn lu_solve<T: LinalgScalar>(lu: &impl MatrixRef<T>, perm: &[usize], b: &[T]
         for j in (i + 1)..n {
             sum = sum - *lu.get(i, j) * x[j];
         }
-        x[i] = sum / *lu.get(i, i);
+        x[i] = super::divide(sum, *lu.get(i, i));
     }
 }
 
@@ -126,6 +135,13 @@ fn lu_in_place_small<T: LinalgScalar, const N: usize>(
         perm[i] = i;
     }
 
+    let scale = data
+        .as_flattened()
+        .iter()
+        .fold(<T::Real as num_traits::Zero>::zero(), |a, x| {
+            a.max(x.modulus())
+        });
+    let tol = scale * T::lepsilon();
     let mut even = true;
 
     for col in 0..N {
@@ -140,7 +156,7 @@ fn lu_in_place_small<T: LinalgScalar, const N: usize>(
             }
         }
 
-        if max_val < T::lepsilon() {
+        if max_val <= tol {
             return Err(LinalgError::Singular);
         }
 
@@ -153,12 +169,7 @@ fn lu_in_place_small<T: LinalgScalar, const N: usize>(
         }
 
         let pivot = data[col][col];
-        let inv_pivot = T::one() / pivot;
-
-        // Scale sub-column
-        for i in (col + 1)..N {
-            data[col][i] = data[col][i] * inv_pivot;
-        }
+        divide_column(&mut data[col][col + 1..], pivot);
 
         // Rank-1 update
         for j in (col + 1)..N {
@@ -197,7 +208,7 @@ fn lu_solve_small<T: LinalgScalar, const N: usize>(
         for j in (i + 1)..N {
             sum = sum - data[j][i] * x[j];
         }
-        x[i] = sum / data[i][i];
+        x[i] = super::divide(sum, data[i][i]);
     }
 }
 
