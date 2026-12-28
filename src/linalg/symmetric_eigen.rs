@@ -47,7 +47,7 @@ pub fn tridiagonalize<T: LinalgScalar>(
         }
 
         if norm_sq <= T::lepsilon() * T::lepsilon() {
-            off_diag[k] = <T::Real as Zero>::zero();
+            w[(k + 1) * n + k] = T::zero();
             continue;
         }
 
@@ -118,11 +118,8 @@ pub fn tridiagonalize<T: LinalgScalar>(
             }
         }
 
-        // Off-diagonal entry T[k+1,k] = -sigma (result of Householder reflection).
-        // sigma = sign(wk1k) * norm, so -sigma = -sign(wk1k) * norm.
-        // Store the actual signed value (not absolute) for eigenvector consistency.
-        let neg_sigma_re = (T::zero() - sigma).re();
-        off_diag[k] = neg_sigma_re;
+        // Keep the complex subdiagonal until all reflectors are applied.
+        w[(k + 1) * n + k] = T::zero() - sigma;
 
         // Accumulate Q: Q_new = Q * (I - tau * v * v^H)
         //
@@ -164,9 +161,11 @@ pub fn tridiagonalize<T: LinalgScalar>(
     for i in 0..n {
         diag[i] = w[i * n + i].re();
     }
-    // Last off-diagonal entry (for n >= 2): read from the rank-2-updated subblock.
-    if n >= 2 {
-        off_diag[n - 2] = w[(n - 1) * n + (n - 2)].re();
+    // Q D reduces A to the real tridiagonal D^H (Q^H A Q) D.
+    // The final subdiagonal entry never needed a reflector.
+    let mut phase = T::one();
+    for i in 1..n {
+        off_diag[i - 1] = super::real_band_entry(w[i * n + i - 1], &mut phase, q, i, true);
     }
 }
 
@@ -1010,8 +1009,9 @@ mod tests {
             ]);
             let eig = a.eig_symmetric().unwrap();
 
-            let expected_0 = (5.0 - 5.0_f64.sqrt()) / 2.0;
-            let expected_1 = (5.0 + 5.0_f64.sqrt()) / 2.0;
+            // Trace 5 and determinant 6 - |1+i|² = 4.
+            let expected_0 = 1.0;
+            let expected_1 = 4.0;
             assert_near(eig.eigenvalues()[0], expected_0, TOL, "λ[0]");
             assert_near(eig.eigenvalues()[1], expected_1, TOL, "λ[1]");
 
