@@ -132,6 +132,10 @@ jobs:
   msrv:
     name: MSRV 1.89
     runs-on: ubuntu-latest
+    # Cargo.lock is untracked. Prefer dependencies compatible with Rust 1.89
+    # here while stable CI continues to exercise the latest releases.
+    env:
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.89
