@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Fixed-size inverses through 4×4 now scale the input before forming cofactors and use pivoted LU when the normalized determinant is small.
+
 ## 0.7.1
 
 - **`nalgebra` feature accepts nalgebra 0.33 through 0.35** ([#50](https://github.com/ssmichael1/numeris/pull/50)).

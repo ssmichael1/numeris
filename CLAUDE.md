@@ -246,7 +246,7 @@ src/
 │   └── linalg.rs       # DynLu, DynCholesky, DynQr, DynSvd, DynSymmetricEigen, DynSchur wrappers
 ├── linalg/
 │   ├── mod.rs          # LinalgError
-│   ├── lu.rs           # LU decomposition, solve, inverse, det
+│   ├── lu.rs           # LU decomposition, solve, scaled small inverses with LU fallback, det
 │   ├── cholesky.rs     # Cholesky decomposition, solve, inverse, det, ln_det
 │   ├── qr.rs           # QR decomposition, least-squares solve, det
 │   ├── svd.rs          # Householder bidiagonalization, Golub-Kahan QR, SvdDecomposition wrapper

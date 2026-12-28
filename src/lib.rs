@@ -46,7 +46,8 @@
 //!   reduction + Francis double-shift QR). Each provides `solve()`, `inverse()`,
 //!   `det()`, `eigenvalues()`, etc. Free functions operate on
 //!   `&mut impl MatrixMut<T>` for in-place use; wrapper structs offer a
-//!   higher-level API. Convenience methods on both `Matrix` and `DynMatrix`.
+//!   higher-level API. Fixed inverses up to 4×4 scale the input before
+//!   forming cofactors and fall back to pivoted LU for small determinants.
 //!
 //! - [`ode`] — Fixed-step RK4 and 7 adaptive Runge-Kutta solvers (RKF45,
 //!   RKTS54, RKV65, RKV87, RKV98, RKV98NoInterp, RKV98Efficient). PI step-size

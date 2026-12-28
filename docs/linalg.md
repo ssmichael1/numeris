@@ -51,7 +51,7 @@ let x2 = a.solve(&b).unwrap();
 ```
 
 !!! note "Small matrices"
-    For N ≤ 4, `inverse()` and `det()` use direct closed-form formulas (adjugate method), bypassing LU entirely. This is 2–3x faster than the general path.
+    For fixed sizes up to 4×4, `inverse()` scales the matrix by its largest entry magnitude before evaluating cofactors. This prevents a change of units from driving the determinant out of range. A small normalized determinant triggers a pivoted LU solve to check individual pivots.
 
 ## Cholesky Decomposition
 
