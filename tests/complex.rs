@@ -185,7 +185,16 @@ fn complex_frobenius_norm() {
 #[test]
 fn complex_vector_normalize() {
     let v = Vector::from_array([c(3.0, 4.0), c(0.0, 0.0)]);
-    let u = v.normalize();
+    let u = v.try_normalize().unwrap();
+    assert!(Vector::<Complex<f64>, 2>::zeros().try_normalize().is_none());
+    #[cfg(feature = "alloc")]
+    {
+        let d = numeris::DynVector::from_slice(v.as_slice());
+        assert_eq!(d.try_normalize().unwrap().as_slice(), u.as_slice());
+        assert!(numeris::DynVector::<Complex<f64>>::zeros(2)
+            .try_normalize()
+            .is_none());
+    }
     assert!((u.norm() - 1.0).abs() < TOL);
     assert_complex_near(u[0], c(0.6, 0.8), TOL, "u[0]");
     assert_complex_near(u[1], c(0.0, 0.0), TOL, "u[1]");

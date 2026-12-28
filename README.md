@@ -86,7 +86,7 @@ and `RowSVector` work without nalgebra. `DMatrix` and `DVector` require `alloc`.
 - `Matrix::new` and `DynMatrix::from_rows` accept rows as written on paper.
 - Storage is column-major. Use `from_row_slice` or `from_column_slice` to specify the input layout.
 - Index with `a[(row, col)]` starting at zero. Both coordinates must be in bounds.
-- Squared Euclidean and Frobenius norms sum squared magnitudes, including for complex floats. Normalizing a zero vector panics.
+- Squared Euclidean and Frobenius norms sum squared magnitudes, including for complex floats. For fixed and dynamic vectors, `try_normalize()` returns `None` when the norm is zero (including empty vectors). `normalize()` panics in that case.
 
 ## Available modules
 

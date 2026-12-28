@@ -27,8 +27,9 @@
 //!   Stack-allocated `[[T; M]; N]` column-major storage (matches LAPACK conventions).
 //!   `Matrix::new()` accepts row-major input and transposes internally.
 //!   Includes arithmetic, indexing, norms, block operations, and iteration.
-//!   Squared norms use squared magnitudes for complex floats. Normalizing
-//!   a zero vector panics.
+//!   Squared norms use squared magnitudes for complex floats. For fixed and
+//!   dynamic vectors, `try_normalize()` returns `None` when the norm is zero,
+//!   including empty vectors. `normalize()` panics in that case.
 //!   [`Vector<T, N>`] is a type alias for an N×1 column matrix (matching
 //!   nalgebra convention).
 //!

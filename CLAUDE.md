@@ -132,7 +132,8 @@ Checked items are implemented; unchecked are potential future work.
 
 - **Boundary cases** — Check both dynamic matrix coordinates and each serialized row width.
   Squared Euclidean and Frobenius norms use squared magnitudes for complex floats.
-  Zero-vector normalization panics. Adaptive ODE integration over a zero-length
+  On fixed and dynamic vectors with exactly zero norm, `try_normalize()` returns
+  `None` and `normalize()` panics. Adaptive ODE integration over a zero-length
   interval preserves the state without derivative evaluations.
 
 ## Cargo Features

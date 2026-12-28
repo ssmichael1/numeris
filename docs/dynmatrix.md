@@ -61,7 +61,8 @@ Each coordinate must be in bounds. For a 2×3 matrix, indexing with
 With `serde`, each row in `data` must have exactly `ncols` elements.
 
 Dynamic vectors and matrices follow the same [norm conventions](matrix.md#norms)
-as fixed-size values.
+as fixed-size values. `DynVector::try_normalize()` returns `None` for a zero or
+empty vector without allocating an output. `normalize()` panics in those cases.
 
 ```rust
 let a = DynMatrix::from_rows(2, 3, &[1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0]);
@@ -159,6 +160,9 @@ b.swap_cols(0, 1);
 let v = DynVector::from_slice(&[3.0_f64, 4.0]);
 let n  = v.norm();     // L2 = 5.0
 let n1 = v.norm_l1();  // L1 = 7.0
+let unit = v.try_normalize().unwrap();
+assert!((unit.norm() - 1.0).abs() < 1e-12);
+assert!(DynVector::<f64>::zeros(2).try_normalize().is_none());
 let d  = v.dot(&v);    // dot product = 25.0
 ```
 

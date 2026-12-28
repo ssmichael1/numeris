@@ -1,4 +1,4 @@
-use num_traits::Zero;
+use num_traits::{Float, Zero};
 
 use crate::traits::{LinalgScalar, Scalar};
 
@@ -63,9 +63,32 @@ impl<T: LinalgScalar> DynVector<T> {
         sum
     }
 
+    /// Return a unit vector in the same direction, or `None` if the norm is zero.
+    ///
+    /// The zero check is exact and includes empty vectors.
+    ///
+    /// ```
+    /// use numeris::DynVector;
+    /// let v = DynVector::from_slice(&[3.0_f64, 4.0]);
+    /// let u = v.try_normalize().unwrap();
+    /// assert!((u.norm() - 1.0).abs() < 1e-12);
+    /// assert!(DynVector::<f64>::zeros(2).try_normalize().is_none());
+    /// ```
+    pub fn try_normalize(&self) -> Option<Self> {
+        let n = self.norm();
+        if n.is_zero() {
+            return None;
+        }
+        let inv = T::from_real(n.recip());
+        Some(Self::from_vec(
+            self.as_slice().iter().map(|&x| x * inv).collect(),
+        ))
+    }
+
     /// Return a unit vector in the same direction.
     ///
-    /// Panics if the norm is zero.
+    /// # Panics
+    /// Panics if the norm is zero. Use [`Self::try_normalize`] to handle this case.
     ///
     /// ```
     /// use numeris::DynVector;
@@ -75,21 +98,8 @@ impl<T: LinalgScalar> DynVector<T> {
     /// assert!((u[0] - 0.6).abs() < 1e-12);
     /// ```
     pub fn normalize(&self) -> Self {
-        let n = self.norm();
-        assert!(!n.is_zero(), "cannot normalize a zero vector");
-        let inv = <T::Real as num_traits::One>::one() / n;
-        let data = self
-            .as_slice()
-            .iter()
-            .map(|&x| x * T::from_real(inv))
-            .collect();
-        DynVector {
-            inner: DynMatrix {
-                data,
-                nrows: self.len(),
-                ncols: 1,
-            },
-        }
+        self.try_normalize()
+            .expect("cannot normalize a zero vector")
     }
 }
 
@@ -198,6 +208,12 @@ mod tests {
     }
 
     #[test]
+    fn try_normalize_zero_and_empty() {
+        assert!(DynVector::<f64>::zeros(2).try_normalize().is_none());
+        assert!(DynVector::<f64>::zeros(0).try_normalize().is_none());
+    }
+
+    #[test]
     #[should_panic(expected = "cannot normalize a zero vector")]
     fn zero_vector_normalize() {
         DynVector::<f64>::zeros(2).normalize();
@@ -210,14 +226,15 @@ mod tests {
             let m = DynMatrix::from_slice(2, 1, v.as_slice());
             assert!((v.norm() / scale - 5.0).abs() < 1e-5);
             assert!((m.frobenius_norm() / scale - 5.0).abs() < 1e-5);
-            assert!((v.normalize()[0] - 0.6).abs() < 1e-6);
+            assert!((v.try_normalize().unwrap()[0] - 0.6).abs() < 1e-6);
         }
     }
 
     #[test]
     fn vector_normalize() {
         let v = DynVector::from_slice(&[3.0_f64, 4.0]);
-        let u = v.normalize();
+        let u = v.try_normalize().unwrap();
+        assert_eq!(u, v.normalize());
         assert!((u.norm() - 1.0).abs() < 1e-12);
         assert!((u[0] - 0.6).abs() < 1e-12);
         assert!((u[1] - 0.8).abs() < 1e-12);
