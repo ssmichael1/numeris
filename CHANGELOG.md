@@ -4,6 +4,7 @@
 
 - Added `Vector::try_normalize()` and `DynVector::try_normalize()`. Both return
   `None` for zero or empty vectors. `normalize()` still panics in those cases.
+  ([#58](https://github.com/ssmichael1/numeris/pull/58))
 
 ## 0.8.0
 
