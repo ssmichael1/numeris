@@ -1,6 +1,6 @@
 pub mod aliases;
 mod block;
-mod norm;
+pub(crate) mod norm;
 mod ops;
 mod slice;
 mod square;
@@ -98,6 +98,12 @@ impl<T, const M: usize, const N: usize> Matrix<T, M, N> {
         Self { data }
     }
 
+    /// Return `(rows, columns)`.
+    #[inline]
+    pub const fn shape(&self) -> (usize, usize) {
+        (M, N)
+    }
+
     /// Number of rows.
     #[inline]
     pub const fn nrows(&self) -> usize {
@@ -157,6 +163,15 @@ impl<T, const M: usize, const N: usize> MatrixMut<T> for Matrix<T, M, N> {
     #[inline]
     fn get_mut(&mut self, row: usize, col: usize) -> &mut T {
         &mut self.data[col][row]
+    }
+
+    #[inline]
+    fn col_pair_mut(&mut self, a: usize, b: usize) -> Option<(&mut [T], &mut [T])> {
+        let [x, y] = self
+            .data
+            .get_disjoint_mut([a, b])
+            .expect("expected distinct columns");
+        Some((x, y))
     }
 
     #[inline]

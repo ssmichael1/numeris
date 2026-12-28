@@ -334,3 +334,23 @@ fn hermitian_phases() {
         );
     }
 }
+
+#[test]
+fn squared_norms_use_modulus() {
+    let v = Vector::from_array([c(1.0, 0.0), c(0.0, 1.0)]);
+    assert_eq!(v.norm_squared(), c(2.0, 0.0));
+    assert_eq!(v.frobenius_norm_squared(), c(2.0, 0.0));
+    assert_eq!(v.dot(&v), c(0.0, 0.0));
+    let z = Complex::new(3.0_f32, 4.0);
+    assert_eq!(
+        Vector::from_array([z]).norm_squared(),
+        Complex::new(25.0, 0.0)
+    );
+    #[cfg(feature = "alloc")]
+    {
+        let dv = numeris::DynVector::from_slice(v.as_slice());
+        let dm = numeris::DynMatrix::from_slice(1, 2, v.as_slice());
+        assert_eq!(dv.norm_squared(), c(2.0, 0.0));
+        assert_eq!(dm.frobenius_norm_squared(), c(2.0, 0.0));
+    }
+}

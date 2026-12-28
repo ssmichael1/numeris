@@ -5,7 +5,7 @@ Six estimators for nonlinear state estimation and offline batch processing. All 
 Requires the `estimate` Cargo feature (implies `alloc`):
 
 ```toml
-numeris = { version = "0.7", features = ["estimate"] }
+numeris = { version = "0.8", features = ["estimate"] }
 ```
 
 All six methods support `no_std`. Enabling `estimate` brings in `alloc` even for

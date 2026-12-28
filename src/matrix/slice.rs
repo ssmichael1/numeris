@@ -30,6 +30,23 @@ impl<T, const M: usize, const N: usize> Matrix<T, M, N> {
 }
 
 impl<T: Scalar, const M: usize, const N: usize> Matrix<T, M, N> {
+    /// Copy exactly `M * N` elements in column-major order. Alias for [`Self::from_slice`].
+    pub fn from_column_slice(slice: &[T]) -> Self {
+        Self::from_slice(slice)
+    }
+
+    /// Copy a row-major slice. Panics unless it contains exactly `M * N` elements.
+    pub fn from_row_slice(slice: &[T]) -> Self {
+        assert_eq!(
+            slice.len(),
+            M * N,
+            "slice length does not match matrix shape"
+        );
+        Self {
+            data: core::array::from_fn(|j| core::array::from_fn(|i| slice[i * N + j])),
+        }
+    }
+
     /// Create a matrix from a flat slice in column-major order.
     ///
     /// Panics if `slice.len() != M * N`.

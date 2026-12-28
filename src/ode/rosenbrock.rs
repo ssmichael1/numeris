@@ -148,6 +148,9 @@ where
 {
     let one = T::one();
     let zero = T::zero();
+    if t0 == tf {
+        return super::Solution::unchanged(t0, *y0, settings);
+    }
     let tdir = if tf > t0 { one } else { -one };
 
     let mut t = t0;

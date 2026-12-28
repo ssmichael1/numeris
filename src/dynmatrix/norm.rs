@@ -8,7 +8,8 @@ use super::DynMatrix;
 // ── Vector norms ────────────────────────────────────────────────────
 
 impl<T: Scalar> DynVector<T> {
-    /// Squared L2 norm (dot product with self).
+    /// Squared L2 norm. For complex floats, returns the sum of squared
+    /// moduli with zero imaginary part.
     ///
     /// ```
     /// use numeris::DynVector;
@@ -16,7 +17,7 @@ impl<T: Scalar> DynVector<T> {
     /// assert_eq!(v.norm_squared(), 25.0);
     /// ```
     pub fn norm_squared(&self) -> T {
-        self.dot(self)
+        crate::simd::complex_norm_squared(self.as_slice()).unwrap_or_else(|| self.dot(self))
     }
 }
 
@@ -39,7 +40,7 @@ impl<T: LinalgScalar> DynVector<T> {
             comp = (t - sum) - y;
             sum = t;
         }
-        sum.lsqrt()
+        crate::matrix::norm::finish_norm(sum, self.as_slice())
     }
 
     /// L1 norm (sum of absolute values / moduli).
@@ -75,6 +76,7 @@ impl<T: LinalgScalar> DynVector<T> {
     /// ```
     pub fn normalize(&self) -> Self {
         let n = self.norm();
+        assert!(!n.is_zero(), "cannot normalize a zero vector");
         let inv = <T::Real as num_traits::One>::one() / n;
         let data = self
             .as_slice()
@@ -94,8 +96,12 @@ impl<T: LinalgScalar> DynVector<T> {
 // ── Matrix norms ────────────────────────────────────────────────────
 
 impl<T: Scalar> DynMatrix<T> {
-    /// Squared Frobenius norm (sum of all elements squared).
+    /// Squared Frobenius norm. For complex floats, returns the sum of squared
+    /// moduli with zero imaginary part.
     pub fn frobenius_norm_squared(&self) -> T {
+        if let Some(sum) = crate::simd::complex_norm_squared(self.as_slice()) {
+            return sum;
+        }
         let mut sum = T::zero();
         for &x in &self.data {
             sum = sum + x * x;
@@ -123,7 +129,7 @@ impl<T: LinalgScalar> DynMatrix<T> {
             comp = (t - sum) - y;
             sum = t;
         }
-        sum.lsqrt()
+        crate::matrix::norm::finish_norm(sum, self.as_slice())
     }
 
     /// Infinity norm (maximum row sum of moduli).
@@ -189,6 +195,23 @@ mod tests {
     fn vector_norm_l1() {
         let v = DynVector::from_slice(&[1.0_f64, -2.0, 3.0]);
         assert!((v.norm_l1() - 6.0).abs() < 1e-12);
+    }
+
+    #[test]
+    #[should_panic(expected = "cannot normalize a zero vector")]
+    fn zero_vector_normalize() {
+        DynVector::<f64>::zeros(2).normalize();
+    }
+
+    #[test]
+    fn extreme_norms() {
+        for scale in [1e-30_f32, 1e30] {
+            let v = DynVector::from_slice(&[3.0 * scale, 4.0 * scale]);
+            let m = DynMatrix::from_slice(2, 1, v.as_slice());
+            assert!((v.norm() / scale - 5.0).abs() < 1e-5);
+            assert!((m.frobenius_norm() / scale - 5.0).abs() < 1e-5);
+            assert!((v.normalize()[0] - 0.6).abs() < 1e-6);
+        }
     }
 
     #[test]

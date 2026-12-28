@@ -5,7 +5,7 @@ Pure-Rust, no-std-compatible FFT integrated with the crate's `Complex` and SIMD 
 Requires the `fft` Cargo feature:
 
 ```toml
-numeris = { version = "0.7", features = ["fft"] }
+numeris = { version = "0.8", features = ["fft"] }
 ```
 
 ## Choose a transform

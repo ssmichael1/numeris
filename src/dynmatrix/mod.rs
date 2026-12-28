@@ -58,6 +58,7 @@ impl core::fmt::Display for DimensionMismatch {
 /// Column-major `Vec<T>` storage, matching the layout of fixed-size [`Matrix`].
 /// Dimensions are set at runtime. Implements [`MatrixRef`] and [`MatrixMut`],
 /// so all generic linalg free functions work with `DynMatrix` out of the box.
+/// Indexing panics when either coordinate lies outside the matrix.
 ///
 /// # Examples
 ///
@@ -188,6 +189,16 @@ impl<T: Scalar> DynMatrix<T> {
         }
     }
 
+    /// Copy exactly `nrows * ncols` elements in column-major order. Alias for [`Self::from_slice`].
+    pub fn from_column_slice(nrows: usize, ncols: usize, slice: &[T]) -> Self {
+        Self::from_slice(nrows, ncols, slice)
+    }
+
+    /// Copy exactly `nrows * ncols` elements in row-major order. Alias for [`Self::from_rows`].
+    pub fn from_row_slice(nrows: usize, ncols: usize, slice: &[T]) -> Self {
+        Self::from_rows(nrows, ncols, slice)
+    }
+
     /// Create a matrix from a flat slice in row-major order.
     ///
     /// Transposes the data to column-major internal storage.
@@ -241,6 +252,12 @@ impl<T: Scalar> DynMatrix<T> {
 }
 
 impl<T> DynMatrix<T> {
+    /// Return `(rows, columns)`.
+    #[inline]
+    pub fn shape(&self) -> (usize, usize) {
+        (self.nrows, self.ncols)
+    }
+
     /// Number of rows.
     #[inline]
     pub fn nrows(&self) -> usize {
@@ -293,28 +310,35 @@ impl<T> MatrixRef<T> for DynMatrix<T> {
 
     #[inline]
     fn get(&self, row: usize, col: usize) -> &T {
-        &self.data[col * self.nrows + row]
+        &self[(row, col)]
     }
 
     #[inline]
     fn col_as_slice(&self, col: usize, row_start: usize) -> &[T] {
-        let start = col * self.nrows + row_start;
-        let end = col * self.nrows + self.nrows;
-        &self.data[start..end]
+        &self.col_slice(col)[row_start..]
     }
 }
 
 impl<T> MatrixMut<T> for DynMatrix<T> {
     #[inline]
     fn get_mut(&mut self, row: usize, col: usize) -> &mut T {
-        &mut self.data[col * self.nrows + row]
+        &mut self[(row, col)]
+    }
+
+    #[inline]
+    fn col_pair_mut(&mut self, a: usize, b: usize) -> Option<(&mut [T], &mut [T])> {
+        assert!(a < self.ncols && b < self.ncols && a != b);
+        let rows = self.nrows;
+        let [x, y] = self
+            .data
+            .get_disjoint_mut([a * rows..(a + 1) * rows, b * rows..(b + 1) * rows])
+            .expect("expected distinct columns");
+        Some((x, y))
     }
 
     #[inline]
     fn col_as_mut_slice(&mut self, col: usize, row_start: usize) -> &mut [T] {
-        let start = col * self.nrows + row_start;
-        let end = col * self.nrows + self.nrows;
-        &mut self.data[start..end]
+        &mut self.col_slice_mut(col)[row_start..]
     }
 }
 
@@ -325,14 +349,14 @@ impl<T> Index<(usize, usize)> for DynMatrix<T> {
 
     #[inline]
     fn index(&self, (row, col): (usize, usize)) -> &T {
-        &self.data[col * self.nrows + row]
+        &self.col_slice(col)[row]
     }
 }
 
 impl<T> IndexMut<(usize, usize)> for DynMatrix<T> {
     #[inline]
     fn index_mut(&mut self, (row, col): (usize, usize)) -> &mut T {
-        &mut self.data[col * self.nrows + row]
+        &mut self.col_slice_mut(col)[row]
     }
 }
 
@@ -459,6 +483,41 @@ mod tests {
         assert_eq!(m[(0, 0)], 0.0);
         assert_eq!(m[(1, 1)], 4.0);
         assert_eq!(m[(2, 2)], 8.0);
+    }
+
+    #[test]
+    #[should_panic]
+    fn index_row_cannot_spill_into_next_column() {
+        let m = DynMatrix::<i32>::zeros(2, 2);
+        let _ = m[(2, 0)];
+    }
+
+    #[test]
+    #[should_panic]
+    fn index_mut_row_cannot_spill_into_next_column() {
+        let mut m = DynMatrix::<i32>::zeros(2, 2);
+        m[(2, 0)] = 99;
+    }
+
+    #[test]
+    #[should_panic]
+    fn get_row_out_of_bounds() {
+        let m = DynMatrix::<i32>::zeros(2, 2);
+        m.get(2, 0);
+    }
+
+    #[test]
+    #[should_panic]
+    fn get_mut_row_out_of_bounds() {
+        let mut m = DynMatrix::<i32>::zeros(2, 2);
+        m.get_mut(2, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "column index out of bounds")]
+    fn column_index_checked_before_multiplication() {
+        let m = DynMatrix::<i32>::zeros(2, 2);
+        let _ = m[(0, usize::MAX / 2 + 1)];
     }
 
     #[test]

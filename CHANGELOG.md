@@ -1,11 +1,42 @@
 # Changelog
 
-## 0.7.2
+## 0.8.0
+
+### Compatibility and migration ([#57](https://github.com/ssmichael1/numeris/pull/57))
+
+- **Breaking change.** `nalgebra` now selects 0.35. Applications on 0.33 or 0.34 should switch to
+  `nalgebra-033` or `nalgebra-034`. The previous version range could resolve
+  a second incompatible nalgebra. All three adapters support `no_std`.
+- Borrow fixed and dynamic storage through `as_nalgebra()` and
+  `as_nalgebra_mut()` using the adapter's version-specific view trait.
+- Public in-place LU, Cholesky and QR functions accept nalgebra views with
+  contiguous columns. Safe disjoint column borrows replace the unsafe split.
+- The optional `approx` feature adds absolute, relative and ULP comparisons
+  for matrices, vectors and quaternions.
+- Added `SMatrix`, `SVector`, `RowSVector`, `DMatrix`, `DVector`, `shape()` and
+  explicit row-major and column-major slice constructors.
+- Owned nalgebra dynamic matrix and vector conversions reuse the backing buffer.
+  Raw quaternion conversions preserve components and checked conversion to
+  `UnitQuaternion` normalizes finite nonzero inputs.
+- Redesigned the guides and added reproducible benchmarks for matrix operations and nalgebra conversions.
+
+### Numerical and validation fixes
 
 - Real symmetric 3×3 matrices with repeated eigenvalues now retain an orthonormal eigenbasis ([#52](https://github.com/ssmichael1/numeris/pull/52)).
 - Fixed-size inverses through 4×4 now scale the input before forming cofactors and use pivoted LU when the normalized determinant is small ([#53](https://github.com/ssmichael1/numeris/pull/53)).
 - Complex SVD and Hermitian eigendecomposition preserve phase information during reduction to real form ([#54](https://github.com/ssmichael1/numeris/pull/54)).
 - QR, pivoted QR, LU and real Schur use scale-aware tests for small pivots and deflation ([#55](https://github.com/ssmichael1/numeris/pull/55)).
+- Adaptive Runge–Kutta and Rosenbrock solvers return the initial state without
+  evaluating the derivative when the start and end times coincide.
+- Dynamic matrix indexing checks both coordinates. An out-of-range row can
+  no longer read or overwrite the next column.
+- Vector and Frobenius squared norms sum squared magnitudes for complex
+  floating-point inputs, preserving the existing return types.
+- Euclidean and Frobenius norms fall back to `hypot` when the sum of squares
+  overflows or underflows.
+- Normalizing a zero vector now panics for both fixed and dynamic vectors.
+- Serde rejects ragged dynamic matrix rows even when their combined length
+  matches the declared shape.
 
 ## 0.7.1
 

@@ -3,7 +3,7 @@ members = [".", "bench"]
 
 [package]
 name = "numeris"
-version = "0.7.2"
+version = "0.8.0"
 edition = "2021"
 rust-version = "1.89"
 description = "Pure-Rust numerical algorithms library — high performance with SIMD support while also supporting no-std for embedded and WASM targets."
@@ -35,37 +35,42 @@ all = [
     "stats",
     "nalgebra",
     "mint",
+    "approx",
     "serde",
     "rayon",
     "runtime-dispatch",
 ]
+approx = ["dep:approx"]
 control = []
 estimate = ["alloc"]
 fft = ["dep:num-complex"]
 interp = []
 imageproc = ["alloc"]
-alloc = []
+alloc = ["nalgebra033?/alloc", "nalgebra034?/alloc", "nalgebra035?/alloc"]
 ode = []
 optim = []
 quad = []
 special = []
 stats = ["special"]
-std = ["alloc", "num-traits/std", "num-complex?/std"]
+std = ["alloc", "num-traits/std", "num-complex?/std", "nalgebra033?/std", "nalgebra034?/std", "nalgebra035?/std"]
 rayon = ["std", "dep:rayon"]
 runtime-dispatch = ["std"]
-libm = ["num-traits/libm", "num-complex?/libm"]
+libm = ["num-traits/libm", "num-complex?/libm", "nalgebra033?/libm", "nalgebra034?/libm", "nalgebra035?/libm"]
 complex = ["dep:num-complex"]
-nalgebra = ["dep:nalgebra", "nalgebra/std"]
-# `nalgebra?/convert-mint` only takes effect when the `nalgebra` feature is also
-# on: it switches on nalgebra's own mint conversions, so the two-hop route
-# numeris -> mint -> nalgebra works (and is tested against the direct one).
-mint = ["dep:mint", "nalgebra?/convert-mint"]
+nalgebra = ["nalgebra-035"]
+nalgebra-033 = ["dep:nalgebra033"]
+nalgebra-034 = ["dep:nalgebra034"]
+nalgebra-035 = ["dep:nalgebra035"]
+mint = ["dep:mint", "nalgebra033?/convert-mint", "nalgebra034?/convert-mint", "nalgebra035?/convert-mint"]
 serde = ["dep:serde", "serde/alloc"]
 
 [dependencies]
+approx = { version = "0.5", optional = true, default-features = false }
 num-traits = { version = "0.2", default-features = false, features = ["libm"] }
 num-complex = { version = "0.4", default-features = false, optional = true }
-nalgebra = { version = ">=0.33, <0.36", default-features = false, optional = true }
+nalgebra033 = { package = "nalgebra", version = "0.33", default-features = false, optional = true }
+nalgebra034 = { package = "nalgebra", version = "0.34", default-features = false, optional = true }
+nalgebra035 = { package = "nalgebra", version = "0.35", default-features = false, optional = true }
 mint = { version = "0.5", optional = true }
 serde = { version = "1", default-features = false, features = ["derive"], optional = true }
 rayon = { version = "1", optional = true }

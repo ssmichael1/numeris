@@ -301,7 +301,7 @@ For example, with nalgebra 0.34 use these dependencies.
 
 ```toml
 [dependencies]
-numeris = { version = "0.7.2", features = ["nalgebra-034"] }
+numeris = { version = "0.8", features = ["nalgebra-034"] }
 nalgebra = "0.34"
 ```
 

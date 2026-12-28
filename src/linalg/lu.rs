@@ -1,6 +1,6 @@
 use num_traits::Float;
 
-use crate::linalg::{split_two_col_slices, LinalgError};
+use crate::linalg::{update_column, LinalgError};
 use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};
 use crate::Matrix;
@@ -29,6 +29,11 @@ fn divide_column<T: LinalgScalar>(col: &mut [T], pivot: T) {
 ///
 /// `perm` is filled with the row permutation indices.
 /// Returns `true` if the number of row swaps was even.
+/// Row `i` of L·U corresponds to original row `perm[i]`. On a singular
+/// pivot the matrix and permutation can be partially modified.
+///
+/// # Panics
+/// Requires a square matrix and one permutation entry per row.
 pub fn lu_in_place<T: LinalgScalar>(
     a: &mut impl MatrixMut<T>,
     perm: &mut [usize],
@@ -86,8 +91,7 @@ pub fn lu_in_place<T: LinalgScalar>(
         for j in (col + 1)..n {
             let a_col_j = *a.get(col, j);
             // Both slices are contiguous column data — use SIMD AXPY
-            let (left, right) = split_two_col_slices(a, col, j, col + 1);
-            crate::simd::axpy_neg_dispatch(right, a_col_j, left);
+            update_column(a, col, j, col + 1, |_, _| a_col_j);
         }
     }
 
@@ -99,8 +103,13 @@ pub fn lu_in_place<T: LinalgScalar>(
 /// `lu` is the packed L/U matrix from `lu_in_place`.
 /// `perm` is the row permutation from `lu_in_place`.
 /// `b` (input) and `x` (output) are separate slices of length n.
+/// Panics on incompatible dimensions or out-of-bounds permutation indices.
 pub fn lu_solve<T: LinalgScalar>(lu: &impl MatrixRef<T>, perm: &[usize], b: &[T], x: &mut [T]) {
     let n = lu.nrows();
+    assert_eq!(lu.ncols(), n);
+    assert_eq!(perm.len(), n);
+    assert_eq!(b.len(), n);
+    assert_eq!(x.len(), n);
 
     // Apply permutation and forward substitution (solve Ly = Pb)
     for i in 0..n {

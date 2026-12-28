@@ -95,7 +95,7 @@ requirements. Timings on this desktop CPU do not predict microcontroller latency
 ## nalgebra interoperability
 
 !!! note "Development adapter"
-    This section uses the local 0.7.2 development adapter for nalgebra 0.34.
+    These measurements used a development build of the nalgebra 0.34 adapter before the 0.8.0 version bump.
     The other sections use the main-branch revision below. The adapter examples
     require the [version-specific features](nalgebra.md#choose-your-adapter).
 
@@ -190,7 +190,7 @@ Enable `rayon` to distribute independent work across CPU cores. It requires
 `std`. SIMD still operates within each worker.
 
 ```toml
-numeris = { version = "0.7", features = ["rayon"] }
+numeris = { version = "0.8", features = ["rayon"] }
 ```
 
 ### Measured speedups

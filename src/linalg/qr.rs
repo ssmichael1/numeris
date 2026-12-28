@@ -1,4 +1,4 @@
-use crate::linalg::{split_two_col_slices, LinalgError};
+use crate::linalg::{update_column, LinalgError};
 use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};
 use crate::Matrix;
@@ -16,6 +16,10 @@ use num_traits::Zero;
 /// Returns `LinalgError::Singular` if a zero column is encountered.
 ///
 /// For complex matrices, uses `H = I - tau * v * v^H` (conjugate transpose).
+/// An error can leave partially factored data in both buffers.
+///
+/// # Panics
+/// Requires M ≥ N and exactly N entries in `tau`.
 pub fn qr_in_place<T: LinalgScalar>(
     a: &mut impl MatrixMut<T>,
     tau: &mut [T],
@@ -83,14 +87,10 @@ pub fn qr_in_place<T: LinalgScalar>(
         // both the conjugated dot and the AXPY use SIMD dispatch on the slices.
         for j in (col + 1)..n {
             // Compute v^H * A[:, j] over rows col..m (needs conj for complex)
-            let mut dot = *a.get(col, j); // conj(1) * A[col,j] = A[col,j]
-            {
-                let (v_slice, a_j_slice) = split_two_col_slices(a, col, j, col + 1);
-                dot = (dot + crate::simd::dotc_dispatch(v_slice, a_j_slice)) * tau_val;
-
-                // A[col+1:m, j] -= dot * v (no conjugation)
-                crate::simd::axpy_neg_dispatch(a_j_slice, dot, v_slice);
-            }
+            let head = *a.get(col, j);
+            let dot = update_column(a, col, j, col + 1, |x, y| {
+                (head + crate::simd::dotc_dispatch(x, y)) * tau_val
+            });
             *a.get_mut(col, j) = *a.get(col, j) - dot; // v[0] = 1
         }
 
@@ -105,21 +105,20 @@ pub fn qr_in_place<T: LinalgScalar>(
 /// Form the thin Q factor from a packed Householder QR factorization.
 ///
 /// `qr` holds the packed reflectors (as left by [`qr_in_place`] /
-/// `qr_col_pivot_in_place`), `tau` the Householder scalars, and `out` must be an
-/// M×N buffer pre-filled with zeros; on return it holds Q (orthonormal columns,
-/// unitary for complex). Applying the reflections in reverse order to the thin
-/// identity, the inner loop uses the SIMD-dispatched conjugated dot and AXPY on
-/// contiguous column slices — shared by the fixed-size and `Dyn` QR wrappers so
-/// both get the vectorized path.
-pub(crate) fn form_q<T: LinalgScalar>(
-    qr: &impl MatrixRef<T>,
-    tau: &[T],
-    out: &mut impl MatrixMut<T>,
-) {
+/// [`qr_col_pivot_in_place`]). Overwrites all of `out`.
+///
+/// # Panics
+/// Requires M ≥ N, N entries in `tau` and an M×N output.
+pub fn form_q<T: LinalgScalar>(qr: &impl MatrixRef<T>, tau: &[T], out: &mut impl MatrixMut<T>) {
     let n = qr.ncols();
-    // Start from the M×N "thin identity": e_0..e_{N-1}
+    assert!(qr.nrows() >= n);
+    assert_eq!(tau.len(), n);
+    assert_eq!((out.nrows(), out.ncols()), (qr.nrows(), n));
+    // Start from the M×N thin identity.
     for i in 0..n {
-        *out.get_mut(i, i) = T::one();
+        let col = out.col_as_mut_slice(i, 0);
+        col.fill(T::zero());
+        col[i] = T::one();
     }
     // Apply reflections H_col in reverse order to Q[col:M, col:N].
     for col in (0..n).rev() {
@@ -134,6 +133,7 @@ pub(crate) fn form_q<T: LinalgScalar>(
             let mut dot = *out.get(col, j); // conj(1) * q[col,j]
             {
                 let q_j_slice = out.col_as_mut_slice(j, col + 1);
+                assert_eq!(v_slice.len(), q_j_slice.len());
                 dot = (dot + crate::simd::dotc_dispatch(v_slice, q_j_slice)) * tau_val;
                 crate::simd::axpy_neg_dispatch(q_j_slice, dot, v_slice);
             }
@@ -146,13 +146,19 @@ pub(crate) fn form_q<T: LinalgScalar>(
 ///
 /// Applies each Householder reflection from the packed factorization in `qr`
 /// (with scalars `tau`) in forward order. The conjugated dot and AXPY over each
-/// contiguous sub-column go through SIMD dispatch. Shared by the fixed-size and
-/// `Dyn` QR least-squares solves.
-pub(crate) fn apply_qh_inplace<T: LinalgScalar>(qr: &impl MatrixRef<T>, tau: &[T], b: &mut [T]) {
+/// contiguous sub-column go through SIMD dispatch. This applies the full M×M Qᴴ.
+///
+/// # Panics
+/// Requires M ≥ N, N entries in `tau` and M entries in `b`.
+pub fn apply_qh_inplace<T: LinalgScalar>(qr: &impl MatrixRef<T>, tau: &[T], b: &mut [T]) {
     let n = qr.ncols();
+    assert!(qr.nrows() >= n);
+    assert_eq!(tau.len(), n);
+    assert_eq!(b.len(), qr.nrows());
     for col in 0..n {
         let tau_val = tau[col];
         let v_slice = qr.col_as_slice(col, col + 1);
+        assert_eq!(v_slice.len(), b.len() - col - 1);
         let mut dot = b[col]; // conj(1) * b[col]
         dot = (dot + crate::simd::dotc_dispatch(v_slice, &b[col + 1..])) * tau_val;
         b[col] = b[col] - dot;
@@ -161,13 +167,15 @@ pub(crate) fn apply_qh_inplace<T: LinalgScalar>(qr: &impl MatrixRef<T>, tau: &[T
 }
 
 /// Copy the upper triangle (the R factor) of a packed QR into `out`, an N×N
-/// buffer pre-filled with zeros. Shared by the fixed-size and `Dyn` `r()`.
-pub(crate) fn copy_r<T: LinalgScalar>(qr: &impl MatrixRef<T>, out: &mut impl MatrixMut<T>) {
+/// buffer. Panics if M < N or the output shape is incorrect.
+pub fn copy_r<T: LinalgScalar>(qr: &impl MatrixRef<T>, out: &mut impl MatrixMut<T>) {
     let n = qr.ncols();
-    for i in 0..n {
-        for j in i..n {
-            *out.get_mut(i, j) = *qr.get(i, j);
-        }
+    assert!(qr.nrows() >= n);
+    assert_eq!((out.nrows(), out.ncols()), (n, n));
+    for j in 0..n {
+        let col = out.col_as_mut_slice(j, 0);
+        col[..=j].copy_from_slice(&qr.col_as_slice(j, 0)[..=j]);
+        col[j + 1..].fill(T::zero());
     }
 }
 
@@ -335,6 +343,9 @@ impl<T: LinalgScalar, const M: usize, const N: usize> QrDecomposition<T, M, N> {
 /// rank-deficient matrices — it simply produces small/zero diagonal entries
 /// in R, and the numerical rank can be read from those entries after the
 /// fact.
+///
+/// # Panics
+/// Requires M ≥ N, N ≤ 64 and exactly N entries each in `tau` and `perm`.
 pub fn qr_col_pivot_in_place<T: LinalgScalar>(
     a: &mut impl MatrixMut<T>,
     tau: &mut [T],
@@ -351,8 +362,7 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
     // col_norms[j] tracks the squared 2-norm of the remaining sub-column
     // below the current pivot row.
     let mut col_norms = [<T::Real as Zero>::zero(); 64];
-    // For matrices wider than 64 we fall back to a stack vec.  This is
-    // an embedded-friendly library, so we avoid alloc here.
+    // Bound stack workspace for embedded callers.
     assert!(
         n <= 64,
         "qr_col_pivot_in_place: N must be <= 64 for fixed-size stack storage"
@@ -431,12 +441,10 @@ pub fn qr_col_pivot_in_place<T: LinalgScalar>(
         // Apply H to trailing columns + update norms
         for j in (col + 1)..n {
             // v^H * A[:, j]
-            let mut dot = *a.get(col, j);
-            {
-                let (v_slice, a_j_slice) = split_two_col_slices(a, col, j, col + 1);
-                dot = (dot + crate::simd::dotc_dispatch(v_slice, a_j_slice)) * tau_val;
-                crate::simd::axpy_neg_dispatch(a_j_slice, dot, v_slice);
-            }
+            let head = *a.get(col, j);
+            let dot = update_column(a, col, j, col + 1, |x, y| {
+                (head + crate::simd::dotc_dispatch(x, y)) * tau_val
+            });
             *a.get_mut(col, j) = *a.get(col, j) - dot;
 
             // Incremental norm update: subtract eliminated component

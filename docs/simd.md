@@ -80,7 +80,7 @@ Compile-time selection forces a distributed binary into a bad choice: SSE2 every
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", features = ["runtime-dispatch"] }   # implies std
+numeris = { version = "0.8", features = ["runtime-dispatch"] }   # implies std
 ```
 
 What changes:

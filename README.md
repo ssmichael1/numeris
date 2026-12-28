@@ -11,7 +11,7 @@ Solve linear systems, integrate differential equations and process signals with 
 
 [Getting started](https://numeris-rs.dev/getting-started/) · [User guide](https://numeris-rs.dev/) · [API reference](https://docs.rs/numeris/) · [Changelog](CHANGELOG.md)
 
-> **Already using nalgebra?** Numeris 0.7.2 works directly with nalgebra 0.33, 0.34 and 0.35.
+> **Already using nalgebra?** Numeris 0.8.0 works directly with nalgebra 0.33, 0.34 and 0.35.
 > Run LU, Cholesky or QR on your existing matrices, borrow zero-copy views or move dynamic buffers between libraries.
 > [Choose your adapter and try an example](https://numeris-rs.dev/nalgebra/).
 
@@ -31,7 +31,7 @@ a project using 0.34 should use these dependencies.
 ```toml
 [dependencies]
 nalgebra = "0.34"
-numeris = { version = "0.7.2", features = ["nalgebra-034"] }
+numeris = { version = "0.8", features = ["nalgebra-034"] }
 ```
 
 Factor a nalgebra matrix in place. The lower triangle holds the Cholesky factor.
@@ -58,7 +58,7 @@ For a standalone project with Rust 1.89 or later, add Numeris to `Cargo.toml`.
 
 ```toml
 [dependencies]
-numeris = "0.7"
+numeris = "0.8"
 ```
 
 Run this example in `src/main.rs` with `cargo run`. It solves $Ax = b$ and checks the residual.
@@ -113,7 +113,7 @@ To try an optional module, replace the dependency above with this one.
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", features = ["ode"] }
+numeris = { version = "0.8", features = ["ode"] }
 ```
 
 This harmonic oscillator returns to its starting position after one period.
@@ -144,7 +144,7 @@ Disable default features to use fixed-size matrices, linear algebra and quaterni
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", default-features = false }
+numeris = { version = "0.8", default-features = false }
 ```
 
 Add `alloc` if your target has an allocator and needs runtime-sized data.

@@ -51,7 +51,7 @@ Checked items are implemented; unchecked are potential future work.
   target only (via `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS`) to exercise the AVX path
   deterministically; aarch64 runners test NEON on the baseline.
 - **`unsafe` discipline in `simd/`** — the SIMD kernels hold nearly all of the crate's
-  `unsafe` (the remainder — `linalg`'s two-column split and `quad`'s `MaybeUninit` stack —
+  `unsafe` (the remainder — `quad`'s `MaybeUninit` stack —
   is likewise block-documented), and
   four rules keep it auditable. (1) *`#[target_feature]` only on the tiers above the x86_64
   baseline*: the AVX / AVX-512 kernels carry it (as safe fns — MSRV 1.86+ — so the attribute
@@ -74,7 +74,7 @@ Checked items are implemented; unchecked are potential future work.
   the loads covering it"
   rather than hand-computed offsets; where that is impossible (`conv1d`'s strided reads) the
   precondition is a real `assert!` at function entry, not a `debug_assert!` (this applies to the
-  SIMD `matmul` length checks and `split_two_col_slices`' disjointness check too, not only
+  SIMD `matmul` length checks too, not only
   `conv1d`). (4) *Every block
   documented*: `unsafe_op_in_unsafe_fn` is warned on crate-wide, every `unsafe fn` carries a
   `# Safety` section, and every `unsafe` block a `// SAFETY:` comment stating the argument it
@@ -82,7 +82,7 @@ Checked items are implemented; unchecked are potential future work.
   `clippy::undocumented_unsafe_blocks` (configured in `clippy.toml`), which covers the private
   items `clippy::missing_safety_doc` does not. Confinement itself is also compiler-enforced:
   `#![deny(unsafe_code)]` at the crate root, with `#[allow(unsafe_code)]` on exactly the audited
-  sites (`simd`, `linalg::split_two_col_slices`, `quad::adaptive_simpson`) — add a new site only
+  sites (`simd`, `quad::adaptive_simpson`) — add a new site only
   with the same audit treatment, never by widening an existing `allow`. Style: for a literal
   width use `as_chunks::<N>()` and bind both halves of the tuple (`let (main, tail) = …`) — clippy's
   `chunks_exact_to_as_chunks` insists on it, and the tail is then the scalar remainder. The shared
@@ -118,16 +118,22 @@ Checked items are implemented; unchecked are potential future work.
   `LinalgScalar` for decompositions and norms (covers both real floats and `Complex<T>`).
   Integer matrices work with just `Scalar`.
 - **Matrix access traits** — `MatrixRef<T>` (read-only: `nrows`, `ncols`, `get`, `col_as_slice`) and
-  `MatrixMut<T>: MatrixRef<T>` (adds `get_mut`, `col_as_mut_slice`). `col_as_slice` returns a
+  `MatrixMut<T>: MatrixRef<T>` (adds `get_mut`, `col_as_mut_slice` and optional `col_pair_mut`).
+  Borrow two columns with safe disjoint slices or use the scalar fallback. `col_as_slice` returns a
   contiguous column sub-slice for SIMD-friendly inner loops. Algorithms (Cholesky, LU, etc.) are
   written as free functions taking `&mut impl MatrixMut<T>` to operate in-place, avoiding the need
   for nalgebra-style allocator/storage traits. Both `Matrix` and `DynMatrix` implement these.
 - **DynMatrix** — `Vec<T>` column-major storage with runtime dimensions. Element `(row, col)` is at
   index `col * nrows + row`. `from_rows()` accepts row-major data (transposes internally);
   `from_slice()` accepts column-major data directly. Implements `MatrixRef`/`MatrixMut`,
-  so all linalg free functions work automatically. `DynVector` is a newtype wrapper enforcing 1-row
+  so all linalg free functions work automatically. `DynVector` is a newtype wrapper enforcing a single-column
   constraint with single-index access. `DynLu`/`DynCholesky`/`DynQr` wrappers call the same generic
   free functions as the fixed-size decompositions.
+
+- **Boundary cases** — Check both dynamic matrix coordinates and each serialized row width.
+  Squared Euclidean and Frobenius norms use squared magnitudes for complex floats.
+  Zero-vector normalization panics. Adaptive ODE integration over a zero-length
+  interval preserves the state without derivative evaluations.
 
 ## Cargo Features
 
@@ -161,15 +167,20 @@ Checked items are implemented; unchecked are potential future work.
   via the `libm` crate. When `std` is also enabled, `std` takes precedence.
 - **`complex`** — adds `Complex<f32>` / `Complex<f64>` support via `num-complex`. All decompositions
   and norms work with complex elements. Zero overhead for real-only code paths.
-- **`nalgebra`** — conversions between numeris and nalgebra types (`From`/`Into`, `MatrixRef`/`MatrixMut` impls).
-  Enables `nalgebra/std`. The dependency is a range (`>=0.33, <0.36`) so it unifies with the caller's nalgebra;
-  widen the upper bound (and the CI `nalgebra-versions` matrix) when a new minor is verified. `nalgebra::SMatrix` and `DMatrix` can be used directly with numeris linalg free functions.
+- **`approx`** enables component-wise scalar comparisons with exact shape checks.
+- **`nalgebra`** selects `nalgebra-035`. The `nalgebra-033`, `nalgebra-034` and `nalgebra-035`
+  features instantiate shared conversions and matrix traits per minor. Forward `std`, `libm`,
+  `alloc` and `mint` only to selected adapters. Owned dynamic conversions move the buffer.
+  Raw quaternions preserve components. Checked unit conversions normalize finite nonzero inputs.
+  Each adapter exports its own `NalgebraView0NN` extension trait for shared and mutable borrows.
+  Unit-row-stride views work with public LU, Cholesky and QR functions in `linalg`.
+  Matrix aliases, `shape()` and explicit slice constructors work independently of these adapters.
 - **`mint`** — `From` conversions both ways between numeris and `mint` 0.5 types (`src/mint_interop.rs`): `Vector<T, 2..=4>` ↔ `Vector2/3/4`
   and `Point2/3`, `Matrix<T, R, C>` for R, C ∈ {2, 3, 4} ↔ `ColumnMatrix*` / `RowMatrix*`, `Quaternion` ↔ `mint::Quaternion`
   (`w ↔ s`), plus `mint::IntoMint` (matrices default to `ColumnMatrix*`, a plain move of the column-major storage).
-  `mint` is no_std with no dependencies, so unlike `nalgebra` the feature is part of the no_std CI build. Version-independent
+  `mint` is no_std with no dependencies, and is part of the no_std CI build. Version-independent
   route to nalgebra / glam / cgmath; nothing above 4 dimensions or dynamic, and no `EulerAngles`.
-  The feature also carries `nalgebra?/convert-mint` (a no-op unless `nalgebra` is on), which lets the
+  The feature also forwards `convert-mint` to each selected nalgebra, which lets the
   `nalgebra_cross` tests check numeris → mint → nalgebra against the direct `nalgebra` conversions; the CI
   `nalgebra-versions` job runs them per minor. nalgebra converts only 5 `ColumnMatrix` shapes and no `RowMatrix`.
 - **`serde`** — serialize/deserialize `Matrix`, `Vector`, `Quaternion`, `DynMatrix`, `DynVector`, `Solution`.
@@ -208,7 +219,7 @@ Checked items are implemented; unchecked are potential future work.
   The `imageproc` / `fft` `Send + Sync` element requirement is carried by a hidden `par::MaybeSync` marker
   bound (empty blanket impl without `rayon`, `Send + Sync` with it; gated on `imageproc` or `fft`+`alloc`), so a single
   signature serves both builds without `cfg`-split twins — invisible for `f32`/`f64`, hence additive.
-- **`all`** — enables all features: `std`, `ode`, `optim`, `quad`, `control`, `estimate`, `interp`, `imageproc`, `fft`, `special`, `stats`, `complex`, `nalgebra`, `mint`, `serde`, `rayon`, `runtime-dispatch`.
+- **`all`** — enables all modules with the 0.35 adapter, including `std`, `ode`, `optim`, `quad`, `control`, `estimate`, `interp`, `imageproc`, `fft`, `special`, `stats`, `complex`, `nalgebra`, `mint`, `approx`, `serde`, `rayon`, `runtime-dispatch`.
 - **No-default-features** (`--no-default-features`) — `no_std` mode for embedded. Float math
   falls back to `libm` software implementations. No heap, no OS dependencies.
 
@@ -282,7 +293,8 @@ src/
 │   └── f32_avx512.rs   # x86_64 AVX-512 f32 kernels (16-wide; same)
 ├── par/                # private parallelism dispatch (requires `rayon` feature to multi-thread; gated on imageproc / fft+alloc / optim+rayon)
 │   └── mod.rs          # for_each_chunk_mut (sequential chunks_mut / rayon par_chunks_mut over disjoint output chunks); for_each_chunk_mut_init (same, plus a per-worker scratch value via for_each_init — for the banded separable convolution and the fft 2D batches); work_col_threshold; MaybeSync marker bound
-├── nalgebra_interop.rs # (requires `nalgebra` feature) From/Into, MatrixRef/MatrixMut for nalgebra types
+├── approx_impl.rs      # Optional component-wise comparisons
+├── nalgebra_interop.rs # Shared per-minor conversions, matrix traits and mint cross-tests
 ├── mint_interop.rs     # (requires `mint` feature) From/Into + IntoMint for mint vectors, points, matrices, quaternion
 ├── interp/             # (requires `interp` feature)
 │   ├── mod.rs          # InterpError, find_interval, validate_sorted helpers, re-exports
@@ -410,10 +422,8 @@ and re-stages them, so unformatted code can never be committed (this mirrors the
 git config core.hooksPath .githooks
 ```
 
-## Current Focus
+## Performance opportunities
 
-Next candidates: SIMD extension to remaining linalg inner loops. The column-oriented
-Householder dot products in QR / SVD / Hessenberg now go through `simd::dotc_dispatch`
-(conjugated dot; forwards to `dot_dispatch` for real floats). Remaining: Cholesky inner
-loops, and the row-oriented (right-side) Householder applications in SVD / Hessenberg
-U/V/Q accumulation, which would need the reflector cached in a contiguous buffer first.
+Cholesky factorization already uses SIMD. Benchmark column-oriented triangular
+solves and tiled right-side Householder updates in SVD and Hessenberg reduction.
+Check reconstruction, orthogonality and stack use before adopting changes.

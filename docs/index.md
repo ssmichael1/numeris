@@ -37,7 +37,7 @@ With Rust 1.89 or later, add Numeris to `Cargo.toml`.
 
 ```toml
 [dependencies]
-numeris = "0.7"
+numeris = "0.8"
 ```
 
 Solve $Ax=b$ in `src/main.rs` and check the residual with `cargo run`.

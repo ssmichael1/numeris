@@ -6,7 +6,7 @@ Enable `ode` for fixed-step and adaptive integration without a heap.
 [Dense output](#dense-output-interpolation) also requires `std`, enabled by default.
 
 ```toml
-numeris = { version = "0.7", features = ["ode"] }
+numeris = { version = "0.8", features = ["ode"] }
 ```
 
 ## Fixed-Step RK4

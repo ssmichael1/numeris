@@ -16,7 +16,7 @@ To borrow Numeris storage as a nalgebra view, import the matching trait from `nu
 | 0.34 | `nalgebra-034` | `NalgebraView034` |
 | 0.33 | `nalgebra-033` | `NalgebraView033` |
 
-!!! tip "Upgrading to Numeris 0.7.2"
+!!! tip "Upgrading to Numeris 0.8.0"
     The `nalgebra` feature now selects 0.35. If your project uses 0.33 or 0.34,
     switch to the matching versioned feature to avoid pulling in a second
     incompatible version. You can enable several adapters when you need them.
@@ -27,7 +27,7 @@ the Numeris line below.
 ```toml
 [dependencies]
 nalgebra = "0.34"
-numeris = { version = "0.7.2", features = ["nalgebra-034"] }
+numeris = { version = "0.8", features = ["nalgebra-034"] }
 ```
 
 ## Factor a nalgebra matrix directly

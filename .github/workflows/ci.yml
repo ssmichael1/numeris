@@ -58,6 +58,7 @@ jobs:
         features:
           - { name: default, flags: "" }
           - { name: all, flags: "--features all" }
+          - { name: approx, flags: "--no-default-features --features approx --test approx" }
           - { name: optim, flags: "--no-default-features --features std,optim" }
           - { name: imageproc-rayon, flags: "--no-default-features --features std,imageproc,rayon" }
           - { name: optim-rayon, flags: "--no-default-features --features std,optim,rayon" }
@@ -67,32 +68,32 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test ${{ matrix.features.flags }}
 
-  # The `nalgebra` dependency is a version range so it unifies with whichever
-  # nalgebra the caller uses. Cargo alone would only ever test the newest, so pin
-  # each supported minor in turn and run the interop tests against it.
+  # Resolve a real downstream dependency graph for each supported minor.
   nalgebra-versions:
     name: nalgebra ${{ matrix.nalgebra }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        nalgebra: ["0.33", "0.34", "0.35"]
+        include:
+          - { nalgebra: "0.33", feature: nalgebra-033 }
+          - { nalgebra: "0.34", feature: nalgebra-034 }
+          - { nalgebra: "0.35", feature: nalgebra-035 }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: sed -i 's|^nalgebra = { version = "[^"]*"|nalgebra = { version = "~${{ matrix.nalgebra }}"|' Cargo.toml
-      - run: cargo tree -p numeris --features nalgebra -e normal --depth 1 | grep "nalgebra v${{ matrix.nalgebra }}"
-      # `mint` adds the numeris -> mint -> nalgebra tests (`nalgebra_cross`),
-      # which need each minor's own mint conversions.
-      - run: cargo test -p numeris --features nalgebra,mint nalgebra
+      - run: sh tests/downstream/check.sh ${{ matrix.nalgebra }} ${{ matrix.feature }}
+      - if: matrix.nalgebra == '0.35'
+        run: sh tests/downstream/check.sh 0.35 nalgebra
+      - run: cargo test -p numeris --features ${{ matrix.feature }},mint nalgebra
+      - run: rustup target add thumbv7em-none-eabi
+      - run: cargo build --target thumbv7em-none-eabi --no-default-features --features ${{ matrix.feature }}
+      - run: cargo build --target thumbv7em-none-eabi --no-default-features --features ${{ matrix.feature }},alloc,libm,mint
 
   # Verify the crate truly builds for a bare-metal no_std target (catches
   # accidental `std` usage that a std host would not, e.g. `f64::powi`).
-  # Build-only: the default test harness needs `std`. Two feature sets: the bare
-  # core-only baseline, and the full no_std-compatible surface (everything except
-  # `rayon`/`nalgebra`, which pull in `std`) so the higher-level modules
-  # (estimate, control, stats, …) are exercised without `std`, not just matrix.
+  # The nalgebra matrix above separately checks each embedded adapter.
   no-std:
     name: no_std (thumbv7em) / ${{ matrix.features.name }}
     runs-on: ubuntu-latest
@@ -101,7 +102,7 @@ jobs:
       matrix:
         features:
           - { name: core, flags: "--no-default-features" }
-          - { name: full, flags: "--no-default-features --features libm,alloc,ode,optim,quad,control,estimate,interp,imageproc,fft,special,stats,complex,mint" }
+          - { name: full, flags: "--no-default-features --features approx,libm,alloc,ode,optim,quad,control,estimate,interp,imageproc,fft,special,stats,complex,mint" }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

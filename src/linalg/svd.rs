@@ -1,5 +1,5 @@
 use crate::linalg::symmetric_eigen::givens;
-use crate::linalg::{split_two_col_slices, LinalgError};
+use crate::linalg::{update_column, LinalgError};
 use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, MatrixMut};
 use crate::Matrix;
@@ -87,12 +87,10 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
             // Column-major: v sub-column and A[:,j] sub-column are contiguous,
             // so both the conjugated dot and the AXPY use SIMD dispatch.
             for j in (k + 1)..n {
-                let mut dot = *a.get(k, j); // v[0] = 1 (implicit)
-                {
-                    let (v_slice, a_j_slice) = split_two_col_slices(a, k, j, k + 1);
-                    dot = (dot + crate::simd::dotc_dispatch(v_slice, a_j_slice)) * tau;
-                    crate::simd::axpy_neg_dispatch(a_j_slice, dot, v_slice);
-                }
+                let head = *a.get(k, j);
+                let dot = update_column(a, k, j, k + 1, |x, y| {
+                    (head + crate::simd::dotc_dispatch(x, y)) * tau
+                });
                 *a.get_mut(k, j) = *a.get(k, j) - dot;
             }
 

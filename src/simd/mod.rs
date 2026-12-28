@@ -948,6 +948,28 @@ pub(crate) fn dot_dispatch<T: Scalar>(a: &[T], b: &[T]) -> T {
     scalar::dot(a, b)
 }
 
+/// For the supported complex types the squared norm is a sum of squared
+/// moduli. Keep the Scalar API (including integers) and existing reduction
+/// order for all other types. The type tests fold away at monomorphization.
+#[inline]
+pub(crate) fn complex_norm_squared<T: Scalar>(values: &[T]) -> Option<T> {
+    #[cfg(any(feature = "complex", feature = "fft"))]
+    {
+        use num_complex::Complex;
+        if let Some(w) = TypeEq::<T, Complex<f64>>::new() {
+            let sum = w.slice(values).iter().map(Complex::norm_sqr).sum();
+            return Some(w.value_back(Complex::new(sum, 0.0)));
+        }
+        if let Some(w) = TypeEq::<T, Complex<f32>>::new() {
+            let sum = w.slice(values).iter().map(Complex::norm_sqr).sum();
+            return Some(w.value_back(Complex::new(sum, 0.0)));
+        }
+    }
+    #[cfg(not(any(feature = "complex", feature = "fft")))]
+    let _ = values;
+    None
+}
+
 /// Dispatch conjugated dot product `Σ conj(a[i]) · b[i]` to SIMD or scalar fallback.
 ///
 /// For real floats `conj` is the identity, so `f32`/`f64` forward to the SIMD

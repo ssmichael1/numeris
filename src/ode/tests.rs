@@ -4,6 +4,39 @@ use crate::{Matrix, Vector};
 const PI: f64 = core::f64::consts::PI;
 const TAU: f64 = 2.0 * PI;
 
+#[test]
+fn zero_interval_skips_stages() {
+    let y = Vector::from_array([1.0_f64, -2.0]);
+    for initial_step in [None, Some(-0.25)] {
+        let settings = AdaptiveSettings {
+            initial_step,
+            dense_output: true,
+            ..Default::default()
+        };
+        for sol in [
+            RKTS54::integrate(3.0, 3.0, &y, |_, _| panic!(), &settings),
+            RODAS4::integrate(3.0, 3.0, &y, |_, _| panic!(), |_, _| panic!(), &settings),
+            RODAS4::integrate_auto(3.0, 3.0, &y, |_, _| panic!(), &settings),
+        ] {
+            let sol = sol.unwrap();
+            assert_eq!(sol.t, 3.0);
+            assert_eq!(sol.y, y);
+            assert_eq!((sol.evals, sol.accepted, sol.rejected), (0, 0, 0));
+            assert_eq!(sol.next_step, initial_step.unwrap_or(0.0));
+            #[cfg(feature = "std")]
+            assert!(sol.dense.is_none());
+        }
+    }
+    let invalid = AdaptiveSettings {
+        initial_step: Some(0.0),
+        ..Default::default()
+    };
+    assert!(matches!(
+        RKTS54::integrate(0.0, 0.0, &y, |_, _| panic!(), &invalid),
+        Err(OdeError::InvalidInitialStep)
+    ));
+}
+
 fn ydot(_t: f64, y: &Vector<f64, 2>) -> Vector<f64, 2> {
     Vector::from_array([y[1], -y[0]])
 }

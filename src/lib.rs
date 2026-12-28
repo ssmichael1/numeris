@@ -27,6 +27,8 @@
 //!   Stack-allocated `[[T; M]; N]` column-major storage (matches LAPACK conventions).
 //!   `Matrix::new()` accepts row-major input and transposes internally.
 //!   Includes arithmetic, indexing, norms, block operations, and iteration.
+//!   Squared norms use squared magnitudes for complex floats. Normalizing
+//!   a zero vector panics.
 //!   [`Vector<T, N>`] is a type alias for an N×1 column matrix (matching
 //!   nalgebra convention).
 //!
@@ -35,7 +37,8 @@
 //!   (`col * nrows + row`). `from_rows()` accepts row-major data (transposes
 //!   internally); `from_slice()` accepts column-major data directly.
 //!   Implements [`MatrixRef`] / [`MatrixMut`], so all linalg free functions work
-//!   automatically. [`DynVector<T>`] newtype for single-index vector access.
+//!   automatically. Indexing checks both coordinates. Serde requires each
+//!   row to match the declared width. [`DynVector<T>`] newtype for single-index vector access.
 //!   Includes `DynLu`, `DynCholesky`, `DynQr`, `DynSvd`, `DynSymmetricEigen`,
 //!   `DynSchur` wrapper structs.
 //!
@@ -57,7 +60,8 @@
 //!   Rosenbrock method for stiff systems (vector state, user-supplied or
 //!   finite-difference Jacobians). Optional starting-step hint
 //!   (`AdaptiveSettings::initial_step`) and warm-start handoff between
-//!   segments (`Solution::next_step`). Requires `ode` feature.
+//!   segments (`Solution::next_step`). Adaptive solvers preserve the initial
+//!   state on zero-length intervals. Requires `ode` feature.
 //!
 //! - [`optim`] — Optimization: scalar root finding ([`optim::brent`],
 //!   [`optim::newton_1d`]), BFGS quasi-Newton minimization ([`optim::minimize_bfgs`]),
@@ -160,6 +164,44 @@
 //! preserve complex phases in the unitary factors. Zero overhead
 //! for real-only code paths.
 //!
+//! ## nalgebra compatibility
+//!
+//! [`SMatrix`], [`SVector`] and [`RowSVector`] work without dependencies on nalgebra.
+//! With `alloc`, `DMatrix` and `DVector` alias the dynamic types. Use
+//! `from_row_slice` or `from_column_slice` to specify input order.
+//!
+//! Enable the feature matching your nalgebra minor. Owned dynamic conversions
+//! transfer the buffer. Conversions from references copy into independent storage.
+//! Raw quaternions preserve components. Conversion to a nalgebra unit quaternion
+//! normalizes finite nonzero inputs and returns the original value on failure.
+//!
+//! ```
+//! # #[cfg(feature = "nalgebra-035")] {
+//! # use nalgebra035 as nalgebra;
+//! use numeris::{SMatrix, Quaternion};
+//! let m = SMatrix::<_, 2, 3>::from_row_slice(&[1, 2, 3, 4, 5, 6]);
+//! let a: nalgebra::SMatrix<i32, 2, 3> = m.into();
+//! assert_eq!(a[(1, 2)], 6);
+//! let q = Quaternion::new(2.0_f64, 0.0, 0.0, 0.0);
+//! let unit = nalgebra::UnitQuaternion::try_from(q).unwrap();
+//! assert_eq!(Quaternion::from(unit), Quaternion::identity());
+//! # }
+//! ```
+//!
+//! Import `NalgebraView033`, `NalgebraView034` or `NalgebraView035` for zero-copy
+//! shared and mutable views. With several adapters, use a qualified trait call.
+//! [`linalg::lu_in_place`], [`linalg::cholesky_in_place`] and [`linalg::qr_in_place`]
+//! accept native matrices and nalgebra views with unit row stride.
+//!
+//! ```
+//! # #[cfg(feature = "nalgebra-035")] {
+//! use numeris::{NalgebraView035, Matrix, linalg::cholesky_in_place};
+//! let mut a = Matrix::new([[4.0_f64, 2.0], [2.0, 10.0]]);
+//! cholesky_in_place(&mut a.as_nalgebra_mut()).unwrap();
+//! assert_eq!(a.as_nalgebra()[(1, 1)], 3.0);
+//! # }
+//! ```
+//!
 //! ## Cargo features
 //!
 //! | Feature   | Default  | Description |
@@ -178,12 +220,14 @@
 //! | `stats`   | no       | Statistical distributions (Normal, Gamma, etc.) with sampling. Implies `special` |
 //! | `libm`    | baseline | Pure-Rust software float fallback |
 //! | `complex` | no       | `Complex<f32>` / `Complex<f64>` support via `num-complex` |
-//! | `nalgebra`| no       | Conversions between numeris and nalgebra types |
+//! | `approx` | no | Component-wise `AbsDiffEq`, `RelativeEq` and `UlpsEq` for matrices, vectors and quaternions |
+//! | `nalgebra` | no | Selects `nalgebra-035` for nalgebra 0.35. |
+//! | `nalgebra-033`, `nalgebra-034`, `nalgebra-035` | no | Select the matching nalgebra minor for matrix, vector and quaternion conversions. Supports `no_std`. Dynamic types require `alloc`. |
 //! | `mint`    | no       | Conversions to and from `mint` types (2–4-dimensional vectors, matrices, quaternions) for version-independent interop with nalgebra, glam, cgmath. No-std |
 //! | `serde`   | no       | Serialize/deserialize all types via serde |
 //! | `rayon`   | no       | Multi-threaded parallelism on runtime-sized paths (e.g. dynamic finite-difference Jacobians, most `imageproc` filters). Implies `std` |
 //! | `runtime-dispatch` | no | x86_64: probe the CPU once and use the AVX / AVX-512 kernels when present, rather than only the compile-time target features. Implies `std` |
-//! | `all`     | no       | All features |
+//! | `all` | no | All modules with the nalgebra 0.35 adapter. Cargo’s `--all-features` enables all three adapters. |
 //!
 //! ## SIMD tiers
 //!
@@ -238,16 +282,15 @@
 // `integrate` entry points) genuinely need many parameters (dimensions, scratch
 // buffers, callbacks); factoring them into structs would only obscure the math.
 #![allow(clippy::too_many_arguments)]
-// The SIMD kernels hold nearly all of the crate's `unsafe` (the rest: the
-// two-column split in `linalg` and the `MaybeUninit` stack in `quad`; every
-// block carries a written safety justification). Requiring an explicit
+// Only the SIMD kernels and the `MaybeUninit` stack in `quad` use unsafe.
+// Requiring an explicit
 // `unsafe` block inside every `unsafe fn` keeps the caller's obligation (stated
 // in the fn's `# Safety` section) distinct from the operations that actually
 // rely on it, so a reader can see which lines consume the precondition. This is
 // the default in edition 2024; the crate is on 2021, so it is opted into here.
 #![warn(unsafe_op_in_unsafe_fn)]
 // Confine `unsafe` to the enumerated, audited sites: the `simd` module plus the
-// two `#[allow(unsafe_code)]` functions named above. A new `unsafe` anywhere
+// `quad::adaptive_simpson` function. A new `unsafe` anywhere
 // else is a compile error (CI runs clippy with `-D warnings`), so "the unsafe
 // surface is exactly these places" is enforced, not just claimed.
 #![deny(unsafe_code)]
@@ -304,8 +347,23 @@ pub mod imageproc;
 pub mod interp;
 #[cfg(feature = "mint")]
 mod mint_interop;
-#[cfg(feature = "nalgebra")]
-mod nalgebra_interop;
+// Compile the same adapters against each selected nalgebra crate identity.
+macro_rules! nalgebra_interop {
+    ($feature:literal, $dependency:ident, $view:ident) => {
+        #[cfg(feature = $feature)]
+        pub use self::$dependency::NalgebraView as $view;
+        #[cfg(feature = $feature)]
+        mod $dependency {
+            use ::$dependency as nalgebra;
+            include!("nalgebra_interop.rs");
+        }
+    };
+}
+nalgebra_interop!("nalgebra-033", nalgebra033, NalgebraView033);
+nalgebra_interop!("nalgebra-034", nalgebra034, NalgebraView034);
+nalgebra_interop!("nalgebra-035", nalgebra035, NalgebraView035);
+#[cfg(feature = "approx")]
+mod approx_impl;
 #[cfg(feature = "ode")]
 pub mod ode;
 #[cfg(feature = "optim")]
@@ -342,3 +400,16 @@ pub use traits::{FloatScalar, LinalgScalar, MatrixMut, MatrixRef, Scalar};
 
 #[cfg(any(feature = "complex", feature = "fft"))]
 pub use num_complex::Complex;
+
+/// Fixed-size, column-major matrix. Equivalent to [`Matrix`].
+pub type SMatrix<T, const R: usize, const C: usize> = Matrix<T, R, C>;
+/// Fixed-size column vector.
+pub type SVector<T, const N: usize> = Vector<T, N>;
+/// Fixed-size row vector.
+pub type RowSVector<T, const N: usize> = Matrix<T, 1, N>;
+/// Dynamically sized, column-major matrix.
+#[cfg(feature = "alloc")]
+pub type DMatrix<T> = DynMatrix<T>;
+/// Dynamically sized column vector.
+#[cfg(feature = "alloc")]
+pub type DVector<T> = DynVector<T>;

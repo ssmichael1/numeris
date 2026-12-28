@@ -10,7 +10,7 @@ Run `cargo new numeris-demo`, then `cd numeris-demo`. Add this line under the ex
 `[dependencies]` heading in `Cargo.toml`. Numeris requires Rust 1.89 or later.
 
 ```toml
-numeris = "0.7"
+numeris = "0.8"
 ```
 
 ## Solve a linear system
@@ -44,7 +44,7 @@ For repeated solves with the same matrix, [factor it once with LU](linalg.md#lu-
 | Runtime column vector | `DynVector<T>` | `DVector<T>` |
 
 Fixed sizes use stack storage. Dynamic sizes require `alloc`, enabled by default.
-The alternative names are available in Numeris 0.7.2 without a nalgebra dependency.
+The alternative names are available in Numeris 0.8.0 without a nalgebra dependency.
 See [nalgebra](nalgebra.md) and [mint](matrix.md#mint-interop) for conversions.
 
 `Matrix::new` and `DynMatrix::from_rows` accept rows. Both types store columns contiguously.
@@ -137,7 +137,7 @@ To try an optional module, update the existing `[dependencies]` section to enabl
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", features = ["ode"] }
+numeris = { version = "0.8", features = ["ode"] }
 ```
 
 This harmonic oscillator returns to its starting position after one period.
@@ -192,7 +192,7 @@ The default `std` feature enables `alloc`. Add optional modules by name in your 
 To enable every module, replace the Numeris line under `[dependencies]` with the following.
 
 ```toml
-numeris = { version = "0.7", features = ["all"] }
+numeris = { version = "0.8", features = ["all"] }
 ```
 
 ## Build variants

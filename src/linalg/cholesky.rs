@@ -15,7 +15,9 @@ use crate::Matrix;
 /// On return, the lower triangle of `a` (including diagonal) contains L.
 /// The upper triangle is left unchanged.
 ///
-/// Returns an error if the matrix is not (Hermitian) positive definite.
+/// Reads only the lower triangle and the real part of the diagonal.
+/// A nonpositive pivot returns [`LinalgError::NotPositiveDefinite`] and
+/// may leave partial factors. Panics if the matrix is not square.
 #[inline]
 pub fn cholesky_in_place<T: LinalgScalar>(a: &mut impl MatrixMut<T>) -> Result<(), LinalgError> {
     let n = a.nrows();
@@ -28,8 +30,7 @@ pub fn cholesky_in_place<T: LinalgScalar>(a: &mut impl MatrixMut<T>) -> Result<(
     for j in 0..n {
         for k in 0..j {
             let ljk_conj = (*a.get(j, k)).conj();
-            let (col_j, col_k) = super::split_two_col_slices(a, j, k, j);
-            crate::simd::axpy_neg_dispatch(col_j, ljk_conj, col_k);
+            super::update_column(a, k, j, j, |_, _| ljk_conj);
         }
 
         let diag = *a.get(j, j);
@@ -49,9 +50,13 @@ pub fn cholesky_in_place<T: LinalgScalar>(a: &mut impl MatrixMut<T>) -> Result<(
 }
 
 /// Solve L*x = b by forward substitution, where L is lower triangular.
+/// Panics unless L is square and both slices have one entry per row.
 #[inline]
 pub fn forward_substitute<T: LinalgScalar>(l: &impl MatrixRef<T>, b: &[T], x: &mut [T]) {
     let n = l.nrows();
+    assert_eq!(l.ncols(), n);
+    assert_eq!(b.len(), n);
+    assert_eq!(x.len(), n);
     for i in 0..n {
         let mut sum = b[i];
         for j in 0..i {
@@ -62,9 +67,13 @@ pub fn forward_substitute<T: LinalgScalar>(l: &impl MatrixRef<T>, b: &[T], x: &m
 }
 
 /// Solve L^H * x = b by back substitution, where L is lower triangular.
+/// Panics unless L is square and both slices have one entry per row.
 #[inline]
 pub fn back_substitute_lt<T: LinalgScalar>(l: &impl MatrixRef<T>, b: &[T], x: &mut [T]) {
     let n = l.nrows();
+    assert_eq!(l.ncols(), n);
+    assert_eq!(b.len(), n);
+    assert_eq!(x.len(), n);
     for i in (0..n).rev() {
         let mut sum = b[i];
         for j in (i + 1)..n {

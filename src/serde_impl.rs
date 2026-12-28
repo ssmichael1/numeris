@@ -206,13 +206,11 @@ mod dyn_serde {
                         )));
                     }
 
-                    let flat: Vec<T> = data.into_iter().flat_map(|row| row.into_iter()).collect();
-
-                    if flat.len() != nrows * ncols {
+                    if data.iter().any(|row| row.len() != ncols) {
                         return Err(de::Error::custom("row lengths inconsistent with ncols"));
                     }
 
-                    Ok(DynMatrix::from_rows(nrows, ncols, &flat))
+                    Ok(DynMatrix::from_fn(nrows, ncols, |i, j| data[i][j]))
                 }
             }
 
@@ -315,6 +313,12 @@ mod tests {
             assert!(json.contains("\"ncols\":3"));
             let m2: DynMatrix<f64> = serde_json::from_str(&json).unwrap();
             assert_eq!(m, m2);
+        }
+
+        #[test]
+        fn reject_ragged_dynmatrix() {
+            let json = r#"{"nrows":2,"ncols":2,"data":[[1],[2,3,4]]}"#;
+            assert!(serde_json::from_str::<DynMatrix<i32>>(json).is_err());
         }
 
         #[test]

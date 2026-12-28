@@ -17,4 +17,6 @@ pub use crate::matrix::aliases::{
 pub use crate::matrix::vector::{Vector, Vector3};
 pub use crate::quaternion::Quaternion;
 pub use crate::traits::{FloatScalar, LinalgScalar, Scalar};
-pub use crate::Matrix;
+#[cfg(feature = "alloc")]
+pub use crate::{DMatrix, DVector};
+pub use crate::{Matrix, RowSVector, SMatrix, SVector};

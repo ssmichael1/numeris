@@ -5,7 +5,7 @@ features. This configuration needs neither an operating system nor an allocator.
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", default-features = false }
+numeris = { version = "0.8", default-features = false }
 ```
 
 ## Choose a memory model
@@ -45,7 +45,7 @@ in place of the one above.
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", default-features = false, features = ["ode"] }
+numeris = { version = "0.8", default-features = false, features = ["ode"] }
 ```
 
 This library function advances a harmonic oscillator by one step. The two
@@ -73,7 +73,7 @@ prediction below stores position, velocity and covariance in the filter itself.
 
 ```toml
 [dependencies]
-numeris = { version = "0.7", default-features = false, features = ["estimate"] }
+numeris = { version = "0.8", default-features = false, features = ["estimate"] }
 ```
 
 ```rust

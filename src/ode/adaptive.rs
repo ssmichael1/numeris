@@ -83,6 +83,38 @@ impl Default for AdaptiveSettings<f32> {
     }
 }
 
+impl<T: FloatScalar> AdaptiveSettings<T> {
+    fn validated_initial_step(&self) -> Result<Option<T>, OdeError> {
+        if self
+            .initial_step
+            .is_some_and(|h| !h.is_finite() || h.is_zero())
+        {
+            return Err(OdeError::InvalidInitialStep);
+        }
+        Ok(self.initial_step)
+    }
+}
+
+impl<T: FloatScalar, const M: usize, const N: usize> Solution<T, M, N> {
+    /// A zero-length interval needs neither a starting-step estimate nor any stages.
+    pub(super) fn unchanged(
+        t: T,
+        y: Matrix<T, M, N>,
+        settings: &AdaptiveSettings<T>,
+    ) -> Result<Self, OdeError> {
+        Ok(Self {
+            t,
+            y,
+            evals: 0,
+            accepted: 0,
+            rejected: 0,
+            next_step: settings.validated_initial_step()?.unwrap_or_else(T::zero),
+            #[cfg(feature = "std")]
+            dense: None,
+        })
+    }
+}
+
 /// Choose the first step of an adaptive integration.
 ///
 /// Uses [`AdaptiveSettings::initial_step`] when set (sign of `tf - t0`
@@ -101,11 +133,8 @@ pub(super) fn initial_step<T: FloatScalar, const M: usize, const N: usize>(
     let interval = (tf - t0).abs();
     let tdir = if tf > t0 { T::one() } else { -T::one() };
 
-    if let Some(h_user) = settings.initial_step {
+    if let Some(h_user) = settings.validated_initial_step()? {
         let h_mag = h_user.abs();
-        if !(h_mag.is_finite() && h_mag > T::zero()) {
-            return Err(OdeError::InvalidInitialStep);
-        }
         // Never start with a step longer than the whole interval.
         return Ok(((if h_mag < interval { h_mag } else { interval }) * tdir, 0));
     }
@@ -235,6 +264,9 @@ pub trait RKAdaptive<const STAGES: usize, const NI: usize> {
         mut f: impl FnMut(T, &Matrix<T, M, N>) -> Matrix<T, M, N>,
         settings: &AdaptiveSettings<T>,
     ) -> Result<Solution<T, M, N>, OdeError> {
+        if t0 == tf {
+            return Solution::unchanged(t0, *y0, settings);
+        }
         let mut nevals: usize = 0;
         let mut naccept: usize = 0;
         let mut nreject: usize = 0;
