@@ -2,7 +2,7 @@
 
 ## 0.7.2
 
-- QR, pivoted QR, LU and real Schur use scale-aware tests for small pivots and deflation.
+- QR, pivoted QR, LU and real Schur use scale-aware tests for small pivots and deflation ([#55](https://github.com/ssmichael1/numeris/pull/55)).
 
 ## 0.7.1
 
