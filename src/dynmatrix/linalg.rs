@@ -724,13 +724,13 @@ impl<T: FloatScalar> DynSchur<T> {
 /// Singular value decomposition of a dynamically-sized matrix.
 ///
 /// Computes thin U (M×K), singular values σ (length K = min(M,N),
-/// sorted descending), and thin V^T (K×N) such that `A = U · diag(σ) · V^T`.
+/// sorted descending), and thin V^H (K×N) such that `A = U · diag(σ) · V^H`.
 ///
 /// Using thin factors saves memory for tall or wide matrices: U is M×K
-/// instead of M×M, and V^T is K×N instead of N×N.
+/// instead of M×M, and V^H is K×N instead of N×N.
 ///
 /// Handles both tall (M ≥ N) and wide (M < N) matrices. For wide
-/// matrices, the transpose is decomposed internally and U/V are swapped.
+/// matrices, the adjoint is decomposed internally and U/V are swapped.
 ///
 /// # Example
 ///
@@ -761,7 +761,7 @@ impl<T: LinalgScalar> DynSvd<T> {
     /// Compute the SVD of a matrix.
     ///
     /// Works for any M×N matrix (both tall and wide).
-    /// Returns thin factors: U is M×K, V^T is K×N where K = min(M,N).
+    /// Returns thin factors: U is M×K, V^H is K×N where K = min(M,N).
     pub fn new(a: &DynMatrix<T>) -> Result<Self, LinalgError> {
         let m = a.nrows();
         let n = a.ncols();
@@ -775,9 +775,13 @@ impl<T: LinalgScalar> DynSvd<T> {
             });
         }
 
-        // For wide matrices, transpose and swap U↔V at the end
+        // Use the adjoint so swapping U and V also works for complex inputs.
         let transposed = m < n;
-        let work_matrix = if transposed { a.transpose() } else { a.clone() };
+        let work_matrix = if transposed {
+            DynMatrix::from_fn(n, m, |i, j| a[(j, i)].conj())
+        } else {
+            a.clone()
+        };
         let (rows, cols) = (work_matrix.nrows(), work_matrix.ncols());
 
         let mut work = work_matrix;
@@ -837,16 +841,16 @@ impl<T: LinalgScalar> DynSvd<T> {
         // Full SVD of work matrix (rows×cols, rows≥cols):
         //   U_full (rows×rows), σ (cols), V_full (cols×cols)
         // Thin: U_thin = first `cols` columns of U_full → rows×cols
-        //        V^T_thin = first `cols` rows of V^H_full → cols×cols (same as full)
+        //        V^H_thin = first `cols` rows of V^H_full → cols×cols (same as full)
         //
         // For the original matrix:
-        //   If not transposed: A's U_thin = M×K, A's V^T_thin = K×N
-        //   If transposed: A = (A^T)^T, so A's U = V, A's V^T = U^T
+        //   If not transposed: A's U_thin = M×K, A's V^H_thin = K×N
+        //   If transposed: A = (A^H)^H, so A's U = V, A's V^H = U^H
 
         if transposed {
-            // A^T = U_full · diag(σ) · V_full^T  →  A = V_full · diag(σ) · U_full^T
+            // A^H = U_full · diag(σ) · V_full^H  →  A = V_full · diag(σ) · U_full^H
             // A's thin U (M×K): first K=M columns of V_full → cols×cols (cols=M, K=M → full V)
-            // A's thin V^T (K×N): first K=M rows of U_full^T → M × rows, rows=N
+            // A's thin V^H (K×N): first K=M rows of U_full^H → M × rows, rows=N
             let mut u_thin = DynMatrix::zeros(m, k);
             for i in 0..m {
                 for j in 0..k {
@@ -872,7 +876,7 @@ impl<T: LinalgScalar> DynSvd<T> {
                     u_thin[(i, j)] = u_mat[(i, j)];
                 }
             }
-            // V^T_thin = first K=N rows of V_full^H → N×N (same as full)
+            // V^H_thin = first K=N rows of V_full^H → N×N (same as full)
             let mut vt_thin = DynMatrix::zeros(k, n);
             for i in 0..k {
                 for j in 0..n {
@@ -896,7 +900,11 @@ impl<T: LinalgScalar> DynSvd<T> {
             return Ok(Vec::new());
         }
 
-        let work_matrix = if m < n { a.transpose() } else { a.clone() };
+        let work_matrix = if m < n {
+            DynMatrix::from_fn(n, m, |i, j| a[(j, i)].conj())
+        } else {
+            a.clone()
+        };
         let (rows, cols) = (work_matrix.nrows(), work_matrix.ncols());
 
         let mut work = work_matrix;
@@ -968,8 +976,8 @@ impl<T: LinalgScalar> DynSvd<T> {
         &self.u
     }
 
-    /// The right singular vectors V^T (K×N thin matrix, K = min(M,N)).
-    /// Rows are the right singular vectors.
+    /// The right singular vectors V^H (K×N thin matrix, K = min(M,N)).
+    /// Rows are conjugate-transposed right singular vectors.
     #[inline]
     pub fn vt(&self) -> &DynMatrix<T> {
         &self.vt

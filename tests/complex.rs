@@ -211,3 +211,126 @@ fn complex_3x3_lu_solve() {
         assert_complex_near(sum, b[i], TOL, &format!("row {}", i));
     }
 }
+
+// A single factor check works for fixed and thin dynamic SVDs, and for
+// Hermitian eigendecompositions with right factor Q^H.
+fn check_factors(
+    a: &impl numeris::MatrixRef<C>,
+    u: &impl numeris::MatrixRef<C>,
+    values: &[f64],
+    vh: &impl numeris::MatrixRef<C>,
+    values_only: &[f64],
+) {
+    let k = values.len();
+    assert_eq!(values_only.len(), k);
+    for i in 0..k {
+        assert!((values[i] - values_only[i]).abs() < TOL);
+        for j in 0..k {
+            let expected = c(if i == j { 1.0 } else { 0.0 }, 0.0);
+            let left = (0..a.nrows())
+                .map(|r| u.get(r, i).conj() * u.get(r, j))
+                .sum();
+            let right = (0..a.ncols())
+                .map(|r| vh.get(i, r) * vh.get(j, r).conj())
+                .sum();
+            assert_complex_near(left, expected, TOL, "U^H U");
+            assert_complex_near(right, expected, TOL, "V^H V");
+        }
+    }
+    for i in 0..a.nrows() {
+        for j in 0..a.ncols() {
+            let entry = (0..k)
+                .map(|r| *u.get(i, r) * values[r] * vh.get(r, j))
+                .sum();
+            assert_complex_near(entry, *a.get(i, j), TOL, "reconstruction");
+        }
+    }
+}
+
+#[test]
+fn complex_svd_phases() {
+    let i = c(0., 1.);
+    let z = c(0., 0.);
+    let a = Matrix::new([[i, z], [z, i]]);
+    assert_eq!(a.singular_values_only().unwrap(), [1., 1.]);
+    let svd = a.svd().unwrap();
+    check_factors(&a, svd.u(), svd.singular_values(), svd.vt(), &[1., 1.]);
+
+    // A zero diagonal leaves the imaginary superdiagonal as the sole pivot.
+    let a = Matrix::new([[z, i], [z, z]]);
+    let svd = a.svd().unwrap();
+    check_factors(&a, svd.u(), svd.singular_values(), svd.vt(), &[1., 0.]);
+
+    // Three columns exercise a right reflector and the final superdiagonal.
+    let a = Matrix::new([
+        [i, c(2., -3.), c(-1., 1.)],
+        [c(-2., -1.), z, c(3., 4.)],
+        [c(3., 2.), c(-1., 4.), i],
+        [c(2., 2.), i, c(-1., -2.)],
+    ]);
+    let svd = a.svd().unwrap();
+    check_factors(
+        &a,
+        svd.u(),
+        svd.singular_values(),
+        svd.vt(),
+        &a.singular_values_only().unwrap(),
+    );
+    #[cfg(feature = "alloc")]
+    {
+        let d = numeris::DynMatrix::from_slice(4, 3, a.as_slice());
+        for m in [d.transpose(), d] {
+            let svd = m.svd().unwrap();
+            check_factors(
+                &m,
+                svd.u(),
+                svd.singular_values(),
+                svd.vt(),
+                &m.singular_values_only().unwrap(),
+            );
+        }
+    }
+}
+
+#[test]
+fn hermitian_phases() {
+    let i = c(0., 1.);
+    let z = c(0., 0.);
+    let a = Matrix::new([[z, -i], [i, z]]);
+    let eig = a.eig_symmetric().unwrap();
+    let q = eig.eigenvectors();
+    check_factors(
+        &a,
+        q,
+        eig.eigenvalues(),
+        &q.transpose().map(|v| v.conj()),
+        &[-1., 1.],
+    );
+    let a = Matrix::new([
+        [z, -i, c(1., -2.)],
+        [i, c(-1., 0.), c(2., 3.)],
+        [c(1., 2.), c(2., -3.), c(4., 0.)],
+    ]);
+    let eig = a.eig_symmetric().unwrap();
+    let q = eig.eigenvectors();
+    check_factors(
+        &a,
+        q,
+        eig.eigenvalues(),
+        &q.transpose().map(|v| v.conj()),
+        &a.eigenvalues_symmetric().unwrap(),
+    );
+    #[cfg(feature = "alloc")]
+    {
+        let m = numeris::DynMatrix::from_slice(3, 3, a.as_slice());
+        let eig = m.eig_symmetric().unwrap();
+        let q = eig.eigenvectors();
+        check_factors(
+            &m,
+            q,
+            eig.eigenvalues(),
+            &q.transpose().map(|v| v.conj()),
+            &m.eigenvalues_symmetric().unwrap(),
+        );
+    }
+}

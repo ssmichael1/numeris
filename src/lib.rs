@@ -154,7 +154,8 @@
 //!
 //! Enable the `complex` feature to use decompositions with `Complex<f32>` /
 //! `Complex<f64>`. Cholesky generalizes to Hermitian (A = LL^H), QR uses
-//! complex Householder reflections, and norms return real values. Zero overhead
+//! complex Householder reflections, and SVD and Hermitian eigendecomposition
+//! preserve complex phases in the unitary factors. Zero overhead
 //! for real-only code paths.
 //!
 //! ## Cargo features

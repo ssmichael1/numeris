@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Complex SVD and Hermitian eigendecomposition preserve phase information during reduction to real form.
+
 ## 0.7.1
 
 - **`nalgebra` feature accepts nalgebra 0.33 through 0.35** ([#50](https://github.com/ssmichael1/numeris/pull/50)).

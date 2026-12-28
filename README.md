@@ -550,7 +550,7 @@ All decompositions provide both free functions (operating on `&mut impl MatrixMu
 | LU | `lu_in_place` | `LuDecomposition` | `DynLu` | Partial pivoting |
 | Cholesky | `cholesky_in_place` | `CholeskyDecomposition` | `DynCholesky` | A = LL^H (Hermitian) |
 | QR | `qr_in_place` | `QrDecomposition` | `DynQr` | Householder reflections, least-squares |
-| SVD | `bidiagonalize` + `bidiagonal_qr` | `SvdDecomposition` | `DynSvd` | Rectangular M×N, singular values, rank |
+| SVD | `bidiagonalize` + `bidiagonal_qr` | `SvdDecomposition` | `DynSvd` | Rectangular M×N, singular values, rank, complex adjoint via `vt()` |
 | Symmetric Eigen | `tridiagonalize` + `tridiagonal_qr_*` | `SymmetricEigen` | `DynSymmetricEigen` | Real eigenvalues, orthogonal eigenvectors |
 | Schur | `hessenberg` + `francis_qr` | `SchurDecomposition` | `DynSchur` | Quasi-upper-triangular, general eigenvalues |
 
