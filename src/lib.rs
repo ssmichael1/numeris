@@ -42,11 +42,13 @@
 //! - [`linalg`] — LU (relative pivot tests), Cholesky (A = LL^H), QR (scaled Householder),
 //!   SVD (Householder bidiagonalization + Golub-Kahan implicit-shift QR),
 //!   symmetric/Hermitian eigendecomposition (Householder tridiagonalization +
-//!   implicit QR with Wilkinson shift), and real Schur decomposition (Hessenberg
+//!   implicit QR with Wilkinson shift, specialized Givens reduction for
+//!   fixed real 3×3 matrices), and real Schur decomposition (Hessenberg
 //!   reduction + Francis double-shift QR). Each provides `solve()`, `inverse()`,
 //!   `det()`, `eigenvalues()`, etc. Free functions operate on
 //!   `&mut impl MatrixMut<T>` for in-place use; wrapper structs offer a
-//!   higher-level API. Convenience methods on both `Matrix` and `DynMatrix`.
+//!   higher-level API. Fixed inverses up to 4×4 scale the input before
+//!   forming cofactors and fall back to pivoted LU for small determinants.
 //!
 //! - [`ode`] — Fixed-step RK4 and 7 adaptive Runge-Kutta solvers (RKF45,
 //!   RKTS54, RKV65, RKV87, RKV98, RKV98NoInterp, RKV98Efficient). PI step-size
@@ -154,7 +156,8 @@
 //!
 //! Enable the `complex` feature to use decompositions with `Complex<f32>` /
 //! `Complex<f64>`. Cholesky generalizes to Hermitian (A = LL^H), QR uses
-//! complex Householder reflections, and norms return real values. Zero overhead
+//! complex Householder reflections, and SVD and Hermitian eigendecomposition
+//! preserve complex phases in the unitary factors. Zero overhead
 //! for real-only code paths.
 //!
 //! ## Cargo features

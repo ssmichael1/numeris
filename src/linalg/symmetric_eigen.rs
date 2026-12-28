@@ -47,7 +47,7 @@ pub fn tridiagonalize<T: LinalgScalar>(
         }
 
         if norm_sq <= T::lepsilon() * T::lepsilon() {
-            off_diag[k] = <T::Real as Zero>::zero();
+            w[(k + 1) * n + k] = T::zero();
             continue;
         }
 
@@ -118,11 +118,8 @@ pub fn tridiagonalize<T: LinalgScalar>(
             }
         }
 
-        // Off-diagonal entry T[k+1,k] = -sigma (result of Householder reflection).
-        // sigma = sign(wk1k) * norm, so -sigma = -sign(wk1k) * norm.
-        // Store the actual signed value (not absolute) for eigenvector consistency.
-        let neg_sigma_re = (T::zero() - sigma).re();
-        off_diag[k] = neg_sigma_re;
+        // Keep the complex subdiagonal until all reflectors are applied.
+        w[(k + 1) * n + k] = T::zero() - sigma;
 
         // Accumulate Q: Q_new = Q * (I - tau * v * v^H)
         //
@@ -164,9 +161,11 @@ pub fn tridiagonalize<T: LinalgScalar>(
     for i in 0..n {
         diag[i] = w[i * n + i].re();
     }
-    // Last off-diagonal entry (for n >= 2): read from the rank-2-updated subblock.
-    if n >= 2 {
-        off_diag[n - 2] = w[(n - 1) * n + (n - 2)].re();
+    // Q D reduces A to the real tridiagonal D^H (Q^H A Q) D.
+    // The final subdiagonal entry never needed a reflector.
+    let mut phase = T::one();
+    for i in 1..n {
+        off_diag[i - 1] = super::real_band_entry(w[i * n + i - 1], &mut phase, q, i, true);
     }
 }
 
@@ -414,20 +413,59 @@ fn sort_eigenvalues<R: Float>(diag: &mut [R]) {
     }
 }
 
-/// Cross product of two 3-element arrays (helper for 3×3 eigenvector computation).
-#[inline]
-fn cross3<R: Float>(a: [R; 3], b: [R; 3]) -> [R; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
+/// Real symmetric 3×3 reduction. A single Givens rotation zeros A[0,2].
+/// Accumulating rotations gives an orthonormal basis even when a repeated
+/// root leaves the rows of A - λI parallel and all cross products vanish.
+fn real_symmetric_3<T: LinalgScalar, const N: usize>(
+    a: &Matrix<T, N, N>,
+    diag: &mut [T::Real; N],
+    q: Option<&mut Matrix<T, N, N>>,
+) -> Result<(), LinalgError> {
+    debug_assert_eq!(N, 3);
+    // Diagonal input (including zero) requires only sorting. Preserve the
+    // entries exactly, even when their magnitudes span the entire float range.
+    if a[(0, 1)].is_zero() && a[(0, 2)].is_zero() && a[(1, 2)].is_zero() {
+        for i in 0..3 {
+            diag[i] = a[(i, i)].re();
+        }
+        if let Some(q) = q {
+            *q = Matrix::eye();
+            sort_eigen_with_vecs(diag, q);
+        } else {
+            sort_eigenvalues(diag);
+        }
+        return Ok(());
+    }
 
-/// Squared norm of a 3-element array (helper for 3×3 eigenvector computation).
-#[inline]
-fn norm_sq3<R: Float>(v: [R; 3]) -> R {
-    v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+    // Keep the Wilkinson shift and the rotation arithmetic in range.
+    let mut scale = <T::Real as Zero>::zero();
+    for i in 0..3 {
+        for j in i..3 {
+            scale = scale.max(a[(i, j)].re().abs());
+        }
+    }
+    let entry = |i, j| a[(i, j)].re() / scale;
+    let (c, s, r) = givens(entry(0, 1), entry(0, 2));
+    let (d, e, f) = (entry(1, 1), entry(1, 2), entry(2, 2));
+    let (cc, ss, cs) = (c * c, s * s, c * s);
+    diag[0] = entry(0, 0);
+    diag[1] = cc * d + (cs + cs) * e + ss * f;
+    diag[2] = ss * d - (cs + cs) * e + cc * f;
+    let mut off_diag = [r, cs * (f - d) + (cc - ss) * e];
+    if let Some(q) = q {
+        *q = Matrix::eye();
+        q[(1, 1)] = T::from_real(c);
+        q[(1, 2)] = T::from_real(-s);
+        q[(2, 1)] = T::from_real(s);
+        q[(2, 2)] = T::from_real(c);
+        tridiagonal_qr_with_vecs::<T>(diag, &mut off_diag, q, 30 * N)?;
+    } else {
+        tridiagonal_qr_no_vecs::<T>(diag, &mut off_diag, 30 * N)?;
+    }
+    for value in diag {
+        *value = *value * scale;
+    }
+    Ok(())
 }
 
 // Workspace allocation helpers
@@ -494,9 +532,8 @@ impl<T: LinalgScalar, const N: usize> SymmetricEigen<T, N> {
     ///
     /// Returns `Err(ConvergenceFailure)` if QR iteration does not converge.
     ///
-    /// Uses closed-form solutions for 2×2 and 3×3 real symmetric matrices,
-    /// falling back to tridiagonalization + QR iteration for larger sizes
-    /// and complex Hermitian matrices.
+    /// Real 2×2 matrices use a closed form. Real 3×3 matrices use a single
+    /// Givens rotation before tridiagonal QR iteration.
     pub fn new(a: &Matrix<T, N, N>) -> Result<Self, LinalgError> {
         let mut diag = [<T::Real as Zero>::zero(); N];
         let mut off_diag = [<T::Real as Zero>::zero(); N];
@@ -568,158 +605,8 @@ impl<T: LinalgScalar, const N: usize> SymmetricEigen<T, N> {
             });
         }
 
-        // Fast path for 3×3 real symmetric matrices (Cardano / trigonometric method).
         if N == 3 && core::any::TypeId::of::<T>() == core::any::TypeId::of::<T::Real>() {
-            let one = <T::Real as One>::one();
-            let two = one + one;
-            let three = two + one;
-            let six = three + three;
-
-            // Read symmetric matrix elements
-            let a00 = a[(0, 0)].re();
-            let a01 = a[(0, 1)].re();
-            let a02 = a[(0, 2)].re();
-            let a11 = a[(1, 1)].re();
-            let a12 = a[(1, 2)].re();
-            let a22 = a[(2, 2)].re();
-
-            let trace = a00 + a11 + a22;
-            let qq = trace / three;
-
-            // B = A - q*I, compute Frobenius norm squared of B
-            let b00 = a00 - qq;
-            let b11 = a11 - qq;
-            let b22 = a22 - qq;
-            let frob_sq =
-                b00 * b00 + b11 * b11 + b22 * b22 + two * (a01 * a01 + a02 * a02 + a12 * a12);
-
-            let p = (frob_sq / six).sqrt();
-
-            if p <= T::lepsilon() * trace.abs() + T::lepsilon() {
-                // All eigenvalues are equal
-                diag[0] = qq;
-                diag[1] = qq;
-                diag[2] = qq;
-                // Q = I
-                for i in 0..3 {
-                    q[(i, i)] = T::one();
-                }
-                return Ok(Self {
-                    eigenvalues: diag,
-                    eigenvectors: q,
-                });
-            }
-
-            // det(B) for symmetric 3×3
-            let det_b = b00 * (b11 * b22 - a12 * a12) - a01 * (a01 * b22 - a12 * a02)
-                + a02 * (a01 * a12 - b11 * a02);
-
-            let r = det_b / (two * p * p * p);
-            // Clamp to [-1, 1] for numerical safety
-            let r_clamped = if r > one {
-                one
-            } else if r < <T::Real as Zero>::zero() - one {
-                <T::Real as Zero>::zero() - one
-            } else {
-                r
-            };
-
-            let phi = r_clamped.acos() / three;
-            let pi = <T::Real as Float>::acos(<T::Real as Zero>::zero() - one);
-            let two_pi_over_3 = two * pi / three;
-
-            // Eigenvalues: lambda_2 = q + 2p*cos(phi) is the largest,
-            // lambda_0 = q + 2p*cos(phi + 4pi/3) is the smallest,
-            // lambda_1 = trace - lambda_0 - lambda_2 (most accurate).
-            let eig2 = qq + two * p * phi.cos();
-            let eig0 = qq + two * p * (phi + two_pi_over_3).cos();
-            let eig1 = trace - eig0 - eig2;
-
-            // Sort ascending
-            let (mut e0, mut e1, mut e2) = (eig0, eig1, eig2);
-            if e0 > e1 {
-                core::mem::swap(&mut e0, &mut e1);
-            }
-            if e1 > e2 {
-                core::mem::swap(&mut e1, &mut e2);
-            }
-            if e0 > e1 {
-                core::mem::swap(&mut e0, &mut e1);
-            }
-
-            diag[0] = e0;
-            diag[1] = e1;
-            diag[2] = e2;
-
-            // Compute eigenvectors via null space of (A - lambda*I).
-            // For each eigenvalue, form rows of (A - lambda*I) and use cross products
-            // to find the null-space vector. Pick the cross product with largest norm.
-            for col in 0..3 {
-                let lambda = diag[col];
-                let r0 = [a00 - lambda, a01, a02];
-                let r1 = [a01, a11 - lambda, a12];
-                let r2 = [a02, a12, a22 - lambda];
-
-                // Cross products of pairs of rows
-                let c01 = cross3(r0, r1);
-                let c02 = cross3(r0, r2);
-                let c12 = cross3(r1, r2);
-
-                let n01 = norm_sq3(c01);
-                let n02 = norm_sq3(c02);
-                let n12 = norm_sq3(c12);
-
-                let (vx, vy, vz, nn) = if n01 >= n02 && n01 >= n12 {
-                    (c01[0], c01[1], c01[2], n01)
-                } else if n02 >= n12 {
-                    (c02[0], c02[1], c02[2], n02)
-                } else {
-                    (c12[0], c12[1], c12[2], n12)
-                };
-
-                if nn <= T::lepsilon() * T::lepsilon() {
-                    // Degenerate: eigenvalue has multiplicity > 1, use canonical basis
-                    q[(col, col)] = T::one();
-                } else {
-                    let inv_n = one / nn.sqrt();
-                    q[(0, col)] = T::from_real(vx * inv_n);
-                    q[(1, col)] = T::from_real(vy * inv_n);
-                    q[(2, col)] = T::from_real(vz * inv_n);
-                }
-            }
-
-            // Gram-Schmidt orthogonalization to fix up near-degenerate cases.
-            // Column 0 is already normalized.
-            // Orthogonalize column 1 against column 0.
-            {
-                let dot01 = q[(0, 0)].re() * q[(0, 1)].re()
-                    + q[(1, 0)].re() * q[(1, 1)].re()
-                    + q[(2, 0)].re() * q[(2, 1)].re();
-                for i in 0..3 {
-                    let v = q[(i, 1)].re() - dot01 * q[(i, 0)].re();
-                    q[(i, 1)] = T::from_real(v);
-                }
-                let n1 = (q[(0, 1)].re() * q[(0, 1)].re()
-                    + q[(1, 1)].re() * q[(1, 1)].re()
-                    + q[(2, 1)].re() * q[(2, 1)].re())
-                .sqrt();
-                if n1 > T::lepsilon() {
-                    for i in 0..3 {
-                        q[(i, 1)] = T::from_real(q[(i, 1)].re() / n1);
-                    }
-                }
-            }
-
-            // Column 2 = cross(col0, col1) for guaranteed orthonormality.
-            {
-                let v0 = [q[(0, 0)].re(), q[(1, 0)].re(), q[(2, 0)].re()];
-                let v1 = [q[(0, 1)].re(), q[(1, 1)].re(), q[(2, 1)].re()];
-                let c = cross3(v0, v1);
-                q[(0, 2)] = T::from_real(c[0]);
-                q[(1, 2)] = T::from_real(c[1]);
-                q[(2, 2)] = T::from_real(c[2]);
-            }
-
+            real_symmetric_3(a, &mut diag, Some(&mut q))?;
             return Ok(Self {
                 eigenvalues: diag,
                 eigenvectors: q,
@@ -742,7 +629,7 @@ impl<T: LinalgScalar, const N: usize> SymmetricEigen<T, N> {
 
     /// Compute eigenvalues only (faster, no eigenvector accumulation).
     ///
-    /// Uses closed-form solutions for 2×2 and 3×3 real symmetric matrices.
+    /// Uses the same small real matrix specializations as [`Self::new`].
     pub fn eigenvalues_only(a: &Matrix<T, N, N>) -> Result<[T::Real; N], LinalgError> {
         let mut diag = [<T::Real as Zero>::zero(); N];
 
@@ -773,72 +660,8 @@ impl<T: LinalgScalar, const N: usize> SymmetricEigen<T, N> {
             return Ok(diag);
         }
 
-        // Fast path for 3×3 real symmetric (Cardano / trigonometric method)
         if N == 3 && core::any::TypeId::of::<T>() == core::any::TypeId::of::<T::Real>() {
-            let one = <T::Real as One>::one();
-            let two = one + one;
-            let three = two + one;
-            let six = three + three;
-
-            let a00 = a[(0, 0)].re();
-            let a01 = a[(0, 1)].re();
-            let a02 = a[(0, 2)].re();
-            let a11 = a[(1, 1)].re();
-            let a12 = a[(1, 2)].re();
-            let a22 = a[(2, 2)].re();
-
-            let trace = a00 + a11 + a22;
-            let qq = trace / three;
-
-            let b00 = a00 - qq;
-            let b11 = a11 - qq;
-            let b22 = a22 - qq;
-            let frob_sq =
-                b00 * b00 + b11 * b11 + b22 * b22 + two * (a01 * a01 + a02 * a02 + a12 * a12);
-
-            let p = (frob_sq / six).sqrt();
-
-            if p <= T::lepsilon() * trace.abs() + T::lepsilon() {
-                diag[0] = qq;
-                diag[1] = qq;
-                diag[2] = qq;
-                return Ok(diag);
-            }
-
-            let det_b = b00 * (b11 * b22 - a12 * a12) - a01 * (a01 * b22 - a12 * a02)
-                + a02 * (a01 * a12 - b11 * a02);
-
-            let r = det_b / (two * p * p * p);
-            let r_clamped = if r > one {
-                one
-            } else if r < <T::Real as Zero>::zero() - one {
-                <T::Real as Zero>::zero() - one
-            } else {
-                r
-            };
-
-            let phi = r_clamped.acos() / three;
-            let pi = <T::Real as Float>::acos(<T::Real as Zero>::zero() - one);
-            let two_pi_over_3 = two * pi / three;
-
-            let eig2 = qq + two * p * phi.cos();
-            let eig0 = qq + two * p * (phi + two_pi_over_3).cos();
-            let eig1 = trace - eig0 - eig2;
-
-            let (mut e0, mut e1, mut e2) = (eig0, eig1, eig2);
-            if e0 > e1 {
-                core::mem::swap(&mut e0, &mut e1);
-            }
-            if e1 > e2 {
-                core::mem::swap(&mut e1, &mut e2);
-            }
-            if e0 > e1 {
-                core::mem::swap(&mut e0, &mut e1);
-            }
-
-            diag[0] = e0;
-            diag[1] = e1;
-            diag[2] = e2;
+            real_symmetric_3(a, &mut diag, None)?;
             return Ok(diag);
         }
 
@@ -948,6 +771,71 @@ mod tests {
         let eig = a.eig_symmetric().unwrap();
         assert_near(eig.eigenvalues()[0], 1.0, TOL, "λ[0]");
         assert_near(eig.eigenvalues()[1], 3.0, TOL, "λ[1]");
+    }
+
+    fn check_spectrum_3<T: crate::FloatScalar + Default>(a: Matrix<T, 3, 3>, expected: [T; 3]) {
+        let eig = a.eig_symmetric().unwrap();
+        let values = a.eigenvalues_symmetric().unwrap();
+        let q = *eig.eigenvectors();
+        let scale = expected.iter().fold(T::zero(), |m, x| m.max(x.abs()));
+        let tol = T::from(64.0).unwrap() * T::epsilon();
+        let d = Matrix::from_fn(|i, j| {
+            if i == j {
+                eig.eigenvalues()[i]
+            } else {
+                T::zero()
+            }
+        });
+        let reconstructed = q * d * q.transpose();
+        let gram = q.transpose() * q;
+        for i in 0..3 {
+            assert!((eig.eigenvalues()[i] - expected[i]).abs() <= tol * scale);
+            assert!((values[i] - expected[i]).abs() <= tol * scale);
+            for j in 0..3 {
+                let target = if i == j { T::one() } else { T::zero() };
+                assert!((gram[(i, j)] - target).abs() <= tol);
+                assert!((reconstructed[(i, j)] - a[(i, j)]).abs() <= tol * scale);
+            }
+        }
+    }
+
+    #[test]
+    fn repeated_3x3_orthonormal_basis() {
+        // The unique eigenvector is the first coordinate, so it cannot also
+        // serve as a fallback for the smallest repeated eigenvalue.
+        check_spectrum_3(
+            Matrix::new([[2.0_f64, 0., 0.], [0., 1., 0.], [0., 0., 1.]]),
+            [1., 1., 2.],
+        );
+        // ±uu^T has a two-dimensional nullspace oblique to all three axes.
+        for scale in [1.0_f64, -1.0, 1e-200, 1e200] {
+            let expected = if scale > 0. {
+                [0., 0., 3. * scale]
+            } else {
+                [3. * scale, 0., 0.]
+            };
+            check_spectrum_3(Matrix::new([[scale; 3]; 3]), expected);
+        }
+        check_spectrum_3(Matrix::new([[1.0_f32; 3]; 3]), [0., 0., 3.]);
+    }
+
+    #[test]
+    fn clustered_3x3_orthonormal_basis() {
+        // I + uu^T + delta vv^T, u = (1,1,1), v = (1,-1,0).
+        let delta = 1e-10_f64;
+        let a = Matrix::new([
+            [2. + delta, 1. - delta, 1.],
+            [1. - delta, 2. + delta, 1.],
+            [1., 1., 2.],
+        ]);
+        check_spectrum_3(a, [1., 1. + 2. * delta, 4.]);
+        let delta = 1e-4_f32;
+        let a = Matrix::new([
+            [2. + delta, 1. - delta, 1.],
+            [1. - delta, 2. + delta, 1.],
+            [1., 1., 2.],
+        ]);
+        check_spectrum_3(a, [1., 1. + 2. * delta, 4.]);
     }
 
     #[test]
@@ -1121,8 +1009,9 @@ mod tests {
             ]);
             let eig = a.eig_symmetric().unwrap();
 
-            let expected_0 = (5.0 - 5.0_f64.sqrt()) / 2.0;
-            let expected_1 = (5.0 + 5.0_f64.sqrt()) / 2.0;
+            // Trace 5 and determinant 6 - |1+i|² = 4.
+            let expected_0 = 1.0;
+            let expected_1 = 4.0;
             assert_near(eig.eigenvalues()[0], expected_0, TOL, "λ[0]");
             assert_near(eig.eigenvalues()[1], expected_1, TOL, "λ[1]");
 

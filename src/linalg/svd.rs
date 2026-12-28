@@ -48,6 +48,9 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
         }
     }
 
+    // Reduce B to real form L^H B R. Starting with R[0] = 1, alternate phases
+    // of finalized U and V columns. Later reflectors leave them untouched.
+    let mut phase = T::one();
     for k in 0..n {
         // ── Left Householder: zero out a[k+1:m, k] ──
         let sub_col = a.col_as_slice(k, k);
@@ -56,7 +59,7 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
             norm_sq = norm_sq + (val * val.conj()).re();
         }
 
-        if norm_sq > T::lepsilon() * T::lepsilon() {
+        let diagonal = if norm_sq > T::lepsilon() * T::lepsilon() {
             let norm = norm_sq.lsqrt();
             let akk = *a.get(k, k);
             let alpha = akk.modulus();
@@ -110,13 +113,17 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
                 }
             }
 
-            diag[k] = (T::zero() - sigma).re();
+            T::zero() - sigma
         } else {
-            diag[k] = (*a.get(k, k)).re();
-        }
+            *a.get(k, k)
+        };
+        diag[k] = super::real_band_entry(diagonal, &mut phase, u, k, compute_u);
 
         // ── Right Householder: zero out a[k, k+2:n] ──
-        if k + 2 <= n.saturating_sub(1) {
+        if k + 1 == n {
+            break;
+        }
+        let superdiagonal = if k + 2 < n {
             let mut norm_sq = <T::Real as Zero>::zero();
             for j in (k + 1)..n {
                 let val = *a.get(k, j);
@@ -138,7 +145,8 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
                 *a.get_mut(k, k + 1) = v0;
 
                 for j in (k + 2)..n {
-                    let val = *a.get(k, j) / v0;
+                    // The reflector acts on the conjugate transpose of this row.
+                    let val = (*a.get(k, j) / v0).conj();
                     *a.get_mut(k, j) = val;
                 }
 
@@ -176,13 +184,15 @@ pub(crate) fn bidiagonalize<T: LinalgScalar>(
                     }
                 }
 
-                off_diag[k] = (T::zero() - sigma).re();
+                T::zero() - sigma
             } else {
-                off_diag[k] = (*a.get(k, k + 1)).re();
+                *a.get(k, k + 1)
             }
-        } else if k + 1 < n {
-            off_diag[k] = (*a.get(k, k + 1)).re();
-        }
+        } else {
+            *a.get(k, k + 1)
+        };
+        // Solve for the right phase via the subdiagonal of B^H.
+        off_diag[k] = super::real_band_entry(superdiagonal.conj(), &mut phase, v, k + 1, compute_v);
     }
 }
 
@@ -459,8 +469,8 @@ pub(crate) fn bidiagonal_qr<T: LinalgScalar>(
 
 /// Singular value decomposition of a fixed-size matrix (M ≥ N).
 ///
-/// Computes orthogonal U (M×M), singular values σ (length N, sorted
-/// descending), and orthogonal V^T (N×N) such that `A = U · diag(σ) · V^T`.
+/// Computes unitary U (M×M), singular values σ (length N, sorted
+/// descending), and unitary V^H (N×N) such that `A = U · diag(σ) · V^H`.
 ///
 /// # Example
 ///
@@ -488,7 +498,7 @@ pub struct SvdDecomposition<T: LinalgScalar, const M: usize, const N: usize> {
 impl<T: LinalgScalar, const M: usize, const N: usize> SvdDecomposition<T, M, N> {
     /// Compute the SVD of a matrix.
     ///
-    /// Requires `M >= N`. For wide matrices (M < N), transpose first.
+    /// Requires `M >= N`. For wide matrices (M < N), take the adjoint first.
     ///
     /// Returns `Err(ConvergenceFailure)` if the iterative bidiagonal QR
     /// does not converge within the iteration budget.
@@ -574,7 +584,7 @@ impl<T: LinalgScalar, const M: usize, const N: usize> SvdDecomposition<T, M, N> 
             }
         }
 
-        // V^T = V^H (conjugate transpose)
+        // Store V^H (conjugate transpose)
         let mut vt = Matrix::<T, N, N>::zeros();
         for i in 0..N {
             for j in 0..N {
@@ -668,8 +678,7 @@ impl<T: LinalgScalar, const M: usize, const N: usize> SvdDecomposition<T, M, N> 
         &self.u
     }
 
-    /// The right singular vectors V^T (N×N orthogonal/unitary matrix).
-    /// Rows of V^T are the right singular vectors.
+    /// The adjoint V^H (N×N). Rows are conjugate-transposed right singular vectors.
     #[inline]
     pub fn vt(&self) -> &Matrix<T, N, N> {
         &self.vt
@@ -774,7 +783,7 @@ impl<T: LinalgScalar, const M: usize, const N: usize> SvdDecomposition<T, M, N> 
 impl<T: LinalgScalar, const M: usize, const N: usize> Matrix<T, M, N> {
     /// Singular value decomposition.
     ///
-    /// Returns `U` (M×M), singular values (length N, descending), and `V^T` (N×N).
+    /// Returns `U` (M×M), singular values (length N, descending), and `V^H` (N×N).
     /// Requires `M >= N`.
     ///
     /// ```
@@ -1060,9 +1069,6 @@ mod tests {
             }
         }
     }
-
-    // Complex SVD is deferred — requires phase absorption in bidiagonalization
-    // to produce a real bidiagonal form from complex Householder reflections.
 
     #[test]
     fn solve_overdetermined() {

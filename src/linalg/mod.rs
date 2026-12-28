@@ -149,3 +149,38 @@ impl core::fmt::Display for LinalgError {
         }
     }
 }
+
+/// Make an entry of a reduced band real by rotating a basis column.
+/// The previous column already carries `phase`. Choose the next phase so
+/// conj(next) * entry * phase is real, resetting at a disconnected block.
+/// For real matrices keep the signed entry and skip the column update.
+#[inline]
+fn real_band_entry<T: crate::traits::LinalgScalar>(
+    entry: T,
+    phase: &mut T,
+    basis: &mut impl MatrixMut<T>,
+    col: usize,
+    accumulate: bool,
+) -> T::Real {
+    use num_traits::{Float, One, Zero};
+    if core::any::TypeId::of::<T>() == core::any::TypeId::of::<T::Real>() {
+        return entry.re();
+    }
+    let z = entry * *phase;
+    let mag = z.modulus();
+    if mag.is_zero() {
+        *phase = T::one();
+        return mag;
+    }
+    // Real scaling avoids squaring the denominator in complex division.
+    *phase = if mag < T::Real::min_positive_value() {
+        let scaled = z * T::from_real(T::Real::max_value());
+        scaled * T::from_real(T::Real::one() / scaled.modulus())
+    } else {
+        z * T::from_real(T::Real::one() / mag)
+    };
+    if accumulate {
+        crate::simd::scale_in_place_dispatch(basis.col_as_mut_slice(col, 0), *phase);
+    }
+    mag
+}

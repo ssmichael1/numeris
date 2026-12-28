@@ -415,7 +415,7 @@ impl<T: LinalgScalar, const N: usize> LuDecomposition<T, N> {
 
 /// Direct inverse for small matrices (N <= 4) using closed-form adjugate formulas.
 ///
-/// Returns `Err(Singular)` if the determinant modulus is below machine epsilon.
+/// The input has already been scaled to keep the cofactors in range.
 #[inline(always)]
 fn inverse_direct<T: LinalgScalar, const N: usize>(
     m: &Matrix<T, N, N>,
@@ -609,7 +609,8 @@ impl<T: LinalgScalar, const N: usize> Matrix<T, N, N> {
         Ok(lu.solve_refined(self, b))
     }
 
-    /// Compute the matrix inverse via direct formulas (N<=4) or LU decomposition.
+    /// Compute the matrix inverse with scaled direct formulas for N ≤ 4.
+    /// Larger matrices and small normalized determinants use pivoted LU.
     ///
     /// ```
     /// use numeris::Matrix;
@@ -620,8 +621,26 @@ impl<T: LinalgScalar, const N: usize> Matrix<T, N, N> {
     /// assert!((id[(0, 1)]).abs() < 1e-12);
     /// ```
     pub fn inverse(&self) -> Result<Self, LinalgError> {
-        if N <= 4 {
-            return inverse_direct(self);
+        if (1..=4).contains(&N) {
+            // det(cA) = c^N det(A). Form the adjugate only after scaling,
+            // and use (cA)^-1 * c = A^-1. Multiplying by a real factor also
+            // avoids squaring an extreme scale in complex division.
+            let mut scale = self[(0, 0)].modulus();
+            for x in &self.as_slice()[1..] {
+                scale = scale.max(x.modulus());
+            }
+            if num_traits::Zero::is_zero(&scale) || !scale.is_finite() {
+                return Err(LinalgError::Singular);
+            }
+            let factor = T::from_real(scale.max(T::Real::min_positive_value()).recip());
+            let scaled = *self * factor;
+            // A small determinant can be the product of several usable
+            // pivots. Let LU check those pivots individually.
+            let inv = match inverse_direct(&scaled) {
+                Ok(inv) => inv,
+                Err(_) => scaled.lu()?.inverse(),
+            };
+            return Ok(inv * factor);
         }
         Ok(self.lu()?.inverse())
     }
@@ -652,6 +671,71 @@ mod tests {
         assert!((x[0] - 2.0).abs() < 1e-12);
         assert!((x[1] - 3.0).abs() < 1e-12);
         assert!((x[2] - (-1.0)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn small_inverse_is_scale_invariant() {
+        fn check<const N: usize>() {
+            for scale in [1e-200_f64, 1e-5, 1e200] {
+                let a = Matrix::<f64, N, N>::from_fn(|i, j| {
+                    scale
+                        * if i == j {
+                            1.0
+                        } else if j == i + 1 {
+                            -0.25
+                        } else {
+                            0.0
+                        }
+                });
+                let inv = a.inverse().unwrap();
+                assert!((a * inv - Matrix::eye()).frobenius_norm() < 1e-13);
+                assert!((inv * a - Matrix::eye()).frobenius_norm() < 1e-13);
+            }
+        }
+        check::<1>();
+        check::<2>();
+        check::<3>();
+        check::<4>();
+
+        for scale in [1e-20_f32, 0.01, 1e20] {
+            let a = Matrix::<f32, 4, 4>::eye() * scale;
+            assert!((a * a.inverse().unwrap() - Matrix::eye()).frobenius_norm() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn small_normalized_determinant_with_usable_pivots() {
+        let a = Matrix::<f64, 4, 4>::from_fn(|i, j| {
+            if i != j {
+                0.0
+            } else if i == 0 {
+                1.0
+            } else {
+                1e-6
+            }
+        });
+        assert!((a * a.inverse().unwrap() - Matrix::eye()).frobenius_norm() < 1e-13);
+    }
+
+    #[test]
+    fn small_inverse_preserves_singularity() {
+        for scale in [1e-200_f64, 1.0, 1e200] {
+            let a = Matrix::new([[1., 2.], [1., 2.]]) * scale;
+            assert_eq!(a.inverse(), Err(LinalgError::Singular));
+        }
+        assert_eq!(
+            Matrix::<f64, 1, 1>::zeros().inverse(),
+            Err(LinalgError::Singular)
+        );
+    }
+
+    #[cfg(feature = "complex")]
+    #[test]
+    fn small_complex_inverse_is_scale_invariant() {
+        for scale in [1e-200_f64, 1e200] {
+            let a = Matrix::<crate::Complex<f64>, 2, 2>::eye() * crate::Complex::new(0., scale);
+            assert!((a * a.inverse().unwrap() - Matrix::eye()).frobenius_norm() < 1e-13);
+        }
     }
 
     #[test]
