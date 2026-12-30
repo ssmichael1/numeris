@@ -17,6 +17,12 @@ in the language’s comment syntax, followed by a blank line.
 // SPDX-License-Identifier: MIT
 ```
 
+Run `python3 tests/check_headers.py --include-untracked` from the repository
+root before staging new files. CI checks every tracked file on pull requests
+and pushes to main. Add rules for new formats and list generated exceptions
+in `tests/check_headers.py`. Review descriptions and citations for accuracy
+when reviewing the code.
+
 Keep executable shebangs and YAML front matter first. Preserve third-party
 notices and coefficient provenance. Leave generated files, CSV, SVG, CNAME
 and the license text unchanged.
