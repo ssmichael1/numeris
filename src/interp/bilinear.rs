@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Bilinear interpolation on a two-dimensional grid.
+
 use crate::traits::FloatScalar;
 
 use super::{find_interval, validate_sorted, InterpError};

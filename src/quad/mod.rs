@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Numerical quadrature (integration).
 //!
 //! All algorithms are no-alloc compatible, using fixed-size stack-allocated

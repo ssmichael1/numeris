@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Digital Control
 
 Biquad-cascade IIR filters, PID controller, lead/lag compensator design, and PID tuning rules. All components are no-std compatible, use no complex arithmetic at runtime, and work with both `f32` and `f64`.

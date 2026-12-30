@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Iterative radix-2 Cooley–Tukey butterfly passes (size-generic core).
 //!
 //! The core loops operate on a runtime-length `&mut [Complex<T>]` so a single

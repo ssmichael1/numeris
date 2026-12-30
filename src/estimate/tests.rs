@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for Kalman filters, smoothing and batch least squares.
+
 use super::*;
 use crate::matrix::vector::Vector;
 use crate::Matrix;

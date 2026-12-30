@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for filter responses, compensation and PID control.
+
 use super::*;
 
 const TOL: f64 = 1e-10;

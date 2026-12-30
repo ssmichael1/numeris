@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Convenience re-exports for common types and traits.
 //!
 //! ```

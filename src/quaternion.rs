@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Unit quaternions for 3D rotations and spherical interpolation.
+
 use core::ops::{Mul, Neg};
 
 use crate::matrix::vector::Vector3;

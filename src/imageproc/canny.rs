@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Canny edge detection with hysteresis thresholding.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

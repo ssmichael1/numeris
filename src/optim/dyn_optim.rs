@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Dynamically-sized variants of the optimization routines.
 //!
 //! Mirrors the fixed-size API but uses [`DynVector`] / [`DynMatrix`] so the

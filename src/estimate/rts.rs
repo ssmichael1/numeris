@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Rauch–Tung–Striebel smoothing of a sequence of filtered states.
+
 extern crate alloc;
 use alloc::vec::Vec;
 

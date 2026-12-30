@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Square matrix operations on fixed-size matrices.
+
 use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, Scalar};
 use crate::Matrix;

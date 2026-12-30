@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Cholesky factorization of positive definite matrices.
+
 use crate::linalg::LinalgError;
 use crate::matrix::vector::Vector;
 use crate::traits::{FloatScalar, LinalgScalar, MatrixMut, MatrixRef};

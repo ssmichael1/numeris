@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Norms and normalization for dynamically sized matrices.
+
 use num_traits::{Float, Zero};
 
 use crate::traits::{LinalgScalar, Scalar};

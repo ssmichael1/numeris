@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Bluestein's algorithm (chirp-z transform) for arbitrary transform lengths.
 //!
 //! Reduces a length-`n` DFT — for *any* `n`, including primes — to a linear

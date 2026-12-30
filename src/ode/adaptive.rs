@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Step selection, error control and integration for adaptive Runge–Kutta methods.
+
 use super::{OdeError, Solution};
 use crate::traits::FloatScalar;
 use crate::Matrix;

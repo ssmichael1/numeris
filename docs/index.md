@@ -4,6 +4,11 @@ hide:
   - toc
 ---
 
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 <div class="home" markdown="1">
 <div class="hero" markdown="1">
 <div markdown="1">

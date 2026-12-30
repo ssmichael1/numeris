@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 """Generate SVG plots for MkDocs documentation using matplotlib + SciencePlots.
 
 Replaces the Rust gen_plots example that generated Plotly HTML snippets.

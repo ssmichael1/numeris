@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Construction and operations for fixed-size vectors.
+
 use core::ops::{Index, IndexMut};
 
 use crate::traits::Scalar;

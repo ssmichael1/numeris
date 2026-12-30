@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! NEON-accelerated f64 kernels for aarch64.
 //!
 //! NEON provides 128-bit registers → 2×f64 lanes.

@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Component-wise comparison with scalar tolerances and exact shape checks.
+
 use crate::{Matrix, Quaternion, Scalar};
 use approx::{AbsDiffEq, RelativeEq, UlpsEq};
 

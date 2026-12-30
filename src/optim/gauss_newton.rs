@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Gauss–Newton iteration for nonlinear least squares.
+
 use crate::matrix::vector::Vector;
 use crate::traits::FloatScalar;
 use crate::Matrix;

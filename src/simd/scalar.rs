@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Generic scalar fallback implementations for SIMD-dispatched operations.
 //!
 //! These are used for types that don't have SIMD specializations (integers,

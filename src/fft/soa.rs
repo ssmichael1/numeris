@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Structure-of-arrays (deinterleaved) power-of-two FFT for the `DynFft` tier.
 //!
 //! The interleaved `radix2_inline` core in [`super::radix`] is the no-alloc

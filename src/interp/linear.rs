@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Piecewise linear interpolation between samples.
+
 use crate::traits::FloatScalar;
 
 use super::{find_interval, validate_sorted, InterpError};

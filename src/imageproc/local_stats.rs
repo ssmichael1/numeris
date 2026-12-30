@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Statistics over local image neighborhoods.
+
 use crate::dynmatrix::DynMatrix;
 use crate::traits::FloatScalar;
 

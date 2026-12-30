@@ -1,4 +1,9 @@
 #!/bin/sh
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Collect Criterion baselines for the performance guide.
+
 # Run from the repository root. Use a fresh output directory for each campaign.
 set -eu
 export CRITERION_HOME=${1:?usage: sh bench/measure.sh /absolute/path/to/new-results}

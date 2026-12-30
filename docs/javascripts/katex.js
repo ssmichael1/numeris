@@ -1,6 +1,12 @@
-// Render KaTeX math after each (instant-navigation) page load.
-// Paired with the `pymdownx.arithmatex` (generic) extension, which wraps math in
-// \( … \) (inline) and \[ … \] (display) delimiters.
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+/**
+ * Render KaTeX math after each (instant-navigation) page load.
+ * Paired with the `pymdownx.arithmatex` (generic) extension, which wraps math in
+ * \( … \) (inline) and \[ … \] (display) delimiters.
+ */
+
 document$.subscribe(() => {
   renderMathInElement(document.body, {
     delimiters: [

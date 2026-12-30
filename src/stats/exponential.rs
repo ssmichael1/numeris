@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Exponential distribution and its probability functions.
+
 use super::{ContinuousDistribution, StatsError};
 use crate::FloatScalar;
 

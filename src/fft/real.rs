@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Real-input FFTs (`rfft` / `irfft`).
 //!
 //! A length-`N` real signal has a Hermitian-symmetric spectrum, so only the

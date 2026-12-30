@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Adaptive Runge–Kutta integration with Fehlberg’s embedded 4(5) pair.
+
 use super::adaptive::RKAdaptive;
 
 /// Runge-Kutta-Fehlberg — 6 stages, order 5(4) with local extrapolation.

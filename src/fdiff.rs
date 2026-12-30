@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Shared forward-difference Jacobian kernel.
 //!
 //! The `optim`, `estimate`, and `ode` modules each need a forward-difference

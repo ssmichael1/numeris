@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Median pooling over image blocks and expansion to the input size.
+
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 

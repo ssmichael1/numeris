@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 # Revisions to skip in `git blame` (bulk reformats, no semantic change).
 # Configure locally with:  git config blame.ignoreRevsFile .git-blame-ignore-revs
 # GitHub honors this file automatically.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Filter coefficients for smoothing and spatial derivatives.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! In-place matrix factorization and solve tests.
+
 use numeris::linalg::{
     apply_qh_in_place, back_substitute_lt, cholesky_in_place, copy_r, form_q, forward_substitute,
     lu_in_place, lu_solve, qr_col_pivot_in_place, qr_in_place, LinalgError,

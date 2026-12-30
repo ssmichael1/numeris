@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Scalar root finding with Brent’s and Newton’s methods.
+
 use crate::traits::FloatScalar;
 
 use super::{OptimError, RootResult};

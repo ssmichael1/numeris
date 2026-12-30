@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Real Schur decomposition by QR iteration.
+
 use crate::linalg::hessenberg::hessenberg;
 use crate::linalg::LinalgError;
 use crate::traits::{FloatScalar, MatrixMut, MatrixRef};

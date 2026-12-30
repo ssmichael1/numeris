@@ -1,5 +1,11 @@
-// Orthographic projection of a sampled surface. Paint back to front so the
-// nearer ridges obscure the grid behind them, including on high-DPI displays.
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+/**
+ * Orthographic projection of a sampled surface. Paint back to front so the
+ * nearer ridges obscure the grid behind them, including on high-DPI displays.
+ */
+
 const surface = document.querySelector("canvas.surface");
 if (surface) {
   const draw = () => {

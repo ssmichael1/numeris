@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Eigenvalues and eigenvectors of real symmetric matrices.
+
 use crate::linalg::LinalgError;
 use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};
 use crate::Matrix;

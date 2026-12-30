@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! SIMD-accelerated kernels with compile-time (and optionally runtime) ISA dispatch.
 //!
 //! This module is private — it provides internal acceleration for matrix

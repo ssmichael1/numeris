@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Pre-defined type aliases for common matrix and vector sizes.
 
 use crate::matrix::vector::Vector;

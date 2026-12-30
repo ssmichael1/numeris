@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Exclude local build outputs, generated documentation and developer settings.
+
 /target
 /site
 docs/includes/

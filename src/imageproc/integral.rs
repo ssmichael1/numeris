@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Integral images for constant-time rectangular sums.
+
 use crate::dynmatrix::DynMatrix;
 use crate::traits::{FloatScalar, MatrixRef};
 

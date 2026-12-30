@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Image processing: 2D convolution, Gaussian/box blur, Sobel gradients,
 //! and kernel generators.
 //!

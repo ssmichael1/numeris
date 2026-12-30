@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Matrix factorizations and allocation-free in-place solvers.
 //!
 //! [`lu_in_place`] and [`cholesky_in_place`] overwrite square inputs.

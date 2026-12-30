@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Boundary conditions for sampling pixels outside an image.
+
 use crate::traits::Scalar;
 
 /// How to handle pixel reads that fall outside the image extent.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Compatibility tests for fixed-size matrix and vector aliases.
+
 use numeris::{RowSVector, SMatrix, SVector};
 
 #[test]

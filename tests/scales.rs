@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Uniform changes of units must not alter rank, solutions or Schur blocks.
+
 #[cfg(feature = "alloc")]
 use numeris::{DynMatrix, DynVector};
 use numeris::{Matrix, Vector};

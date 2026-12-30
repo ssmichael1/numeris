@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Numerical checks for special functions and their identities.
+
 // This file is already included as the `tests` module; the inner `mod tests`
 // is redundant nesting kept to avoid a large dedent diff here.
 #[cfg(test)]

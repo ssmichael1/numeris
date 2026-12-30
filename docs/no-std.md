@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Embedded Rust and `no_std`
 
 For fixed-size matrices, linear algebra and quaternions, disable the default

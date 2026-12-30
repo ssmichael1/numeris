@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Gamma and log-gamma functions via Lanczos approximation.
 
 use super::{lanczos_sum, LANCZOS_G};

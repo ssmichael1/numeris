@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Scalar arithmetic and matrix access traits shared by numerical algorithms.
+
 use core::fmt::Debug;
 use num_traits::{Float, Num, One, Zero};
 

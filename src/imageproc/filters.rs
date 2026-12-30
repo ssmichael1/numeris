@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Image smoothing, sharpening and spatial derivatives.
+
 use alloc::vec::Vec;
 
 use crate::dynmatrix::DynMatrix;

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Downstream compatibility checks for the selected nalgebra adapter.
+
 // Each fixture enables exactly one version of the view extension trait.
 use numeris::*;
 

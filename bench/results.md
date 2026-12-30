@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Benchmark measurements
 
 For current measurements, see the [performance guide](../docs/performance.md) and [Criterion medians and confidence intervals](results.csv).

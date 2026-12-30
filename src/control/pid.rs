@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! PID control with derivative filtering and integral anti-windup.
+
 use crate::traits::FloatScalar;
 
 /// Discrete-time PID controller with anti-windup and derivative filtering.

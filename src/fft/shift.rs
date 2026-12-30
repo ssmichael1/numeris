@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Spectrum-centering helpers (`fftshift` / `ifftshift`).
 //!
 //! No-alloc, in-place, and generic over any element type — they are pure

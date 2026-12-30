@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Using Numeris with nalgebra
 
 You can keep your nalgebra matrices and call Numeris directly. Start with

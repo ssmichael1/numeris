@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! AVX-accelerated f32 kernels for x86_64.
 //!
 //! AVX provides 256-bit registers → 8×f32 lanes.

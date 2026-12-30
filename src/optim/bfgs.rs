@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Unconstrained minimization with BFGS inverse Hessian updates.
+
 use crate::matrix::vector::Vector;
 use crate::traits::FloatScalar;
 use crate::Matrix;

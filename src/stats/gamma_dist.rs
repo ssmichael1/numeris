@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Gamma distribution and its probability functions.
+
 use super::{normal_quantile_standard, quantile_newton, ContinuousDistribution, StatsError};
 use crate::special::{gamma_inc, lgamma};
 use crate::FloatScalar;

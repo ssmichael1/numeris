@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Conversions between numeris and [`mint`] types.
 //!
 //! Enabled by the `mint` cargo feature. [`mint`] is a small crate of plain,

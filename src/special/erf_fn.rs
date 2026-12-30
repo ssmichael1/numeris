@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Error function and complementary error function.
 //!
 //! Implements erf/erfc using the well-known relation erf(x) = P(1/2, x²)

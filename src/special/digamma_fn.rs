@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Digamma (psi) function via recurrence and asymptotic expansion.
 
 use crate::FloatScalar;

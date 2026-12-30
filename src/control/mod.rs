@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Digital control: IIR filters, PID controller, compensator design, and tuning.
 //!
 //! Provides biquad (second-order section) cascade filters designed via the

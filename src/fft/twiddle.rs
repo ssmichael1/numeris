@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Precomputed twiddle factors for the fixed-size FFT.
 
 use num_complex::Complex;

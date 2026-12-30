@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Forward finite differences for approximating Jacobian matrices.
+
 use crate::matrix::vector::Vector;
 use crate::traits::FloatScalar;
 use crate::Matrix;

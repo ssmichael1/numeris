@@ -1,10 +1,17 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Connected components labeling via the SAUF two-pass algorithm
-//! (Scan + Array-based Union-Find, Wu/Otoo/Suzuki 2009) with union-find
+//! (Scan + Array-based Union-Find) with union-find
 //! path compression and union by rank.
 //!
 //! Operates on any [`MatrixRef<T>`](crate::MatrixRef) where foreground is
 //! defined as "element != background". Connectivity is selectable between
 //! 4- and 8-connectivity via [`Connectivity`].
+//!
+//! # References
+//!
+//! Wu, Otoo and Suzuki, *Optimizing two-pass connected-component labeling algorithms* (2009).
 
 use alloc::vec;
 use alloc::vec::Vec;

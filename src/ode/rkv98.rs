@@ -1,7 +1,13 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Verner 9(8) Efficient — 21 stages, order 9(8), 8th-degree interpolant.
 //!
-//! Source: <https://www.sfu.ca/~jverner/RKV98.IIa.Efficient.000000349.081209.FLOAT6040OnWeb>
 //! 16 core stages + 5 interpolation stages (17–21) for 8th-degree dense output.
+//!
+//! # References
+//!
+//! Coefficients from J. H. Verner: <https://www.sfu.ca/~jverner/RKV98.IIa.Efficient.000000349.081209.FLOAT6040OnWeb>
 
 use super::adaptive::RKAdaptive;
 

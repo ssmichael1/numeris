@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Classical fourth-order Runge–Kutta integration with four evaluations per step.
+
 use crate::traits::FloatScalar;
 use crate::Matrix;
 

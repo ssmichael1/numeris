@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # FFT module — design notes
 
 Status: **1D + 2D implemented and optimized** (fixed/dyn complex, Bluestein, rfft/irfft,

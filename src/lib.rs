@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! # numeris
 //!
 //! Pure-Rust numerical algorithms library — high performance with SIMD support

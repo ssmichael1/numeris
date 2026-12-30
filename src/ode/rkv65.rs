@@ -1,6 +1,11 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Verner 6(5) — 10 stages, order 6(5).
 //!
-//! Source: <https://www.sfu.ca/~jverner/RKV65.IIIXb.Efficient.00000144617.081204.CoeffsOnlyFLOAT>
+//! # References
+//!
+//! Coefficients from J. H. Verner: <https://www.sfu.ca/~jverner/RKV65.IIIXb.Efficient.00000144617.081204.CoeffsOnlyFLOAT>
 
 use super::adaptive::RKAdaptive;
 

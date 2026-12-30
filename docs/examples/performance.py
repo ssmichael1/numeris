@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 """Generate benchmark tables and plots from the same Criterion snapshot."""
 
 import csv

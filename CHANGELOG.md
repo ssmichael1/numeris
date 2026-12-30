@@ -1,4 +1,11 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Changelog
+
+Release notes for Numeris, ordered from newest to oldest.
 
 ## 0.8.1
 

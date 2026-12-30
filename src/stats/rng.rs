@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Simple xoshiro256++ pseudo-random number generator.
 //!
 //! No-std compatible, no heap allocation. Suitable for Monte Carlo

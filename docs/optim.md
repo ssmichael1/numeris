@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Optimization
 
 Root finding, unconstrained minimization, and nonlinear least squares.

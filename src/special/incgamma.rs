@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Regularized incomplete gamma functions P(a,x) and Q(a,x).
 
 use super::gamma_fn::lgamma;

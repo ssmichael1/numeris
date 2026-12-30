@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Matrix factorizations and linear solves for runtime dimensions.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

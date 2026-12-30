@@ -1,9 +1,14 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! FFT throughput: `DynFft` power-of-two and Bluestein lengths, real-input
 //! transforms, 2D transforms, and FFT convolution.
 //!
 //! Parallel vs. sequential (2D only — a single 1D transform never uses rayon)
 //! is selected by the bench crate's `par` feature. Compare with Criterion
 //! baselines:
+//!
+//! # Usage
 //!
 //! ```text
 //! cargo bench -p numeris-bench --bench fft -- --save-baseline par

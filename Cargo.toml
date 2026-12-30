@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Numeris library features, dependencies and workspace membership.
+
 [workspace]
 members = [".", "bench"]
 
