@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! SSE2-accelerated f64 kernels for x86_64.
 //!
 //! SSE2 provides 128-bit registers → 2×f64 lanes.

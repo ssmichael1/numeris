@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Square matrix operations on dynamically sized matrices.
+
 use crate::traits::{LinalgScalar, Scalar};
 
 use super::vector::DynVector;

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Butterworth filter design using second-order sections.
+
 use crate::traits::FloatScalar;
 
 use super::biquad::{

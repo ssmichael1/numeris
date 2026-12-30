@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for solver accuracy, adaptive step control and dense output.
+
 use super::*;
 use crate::{Matrix, Vector};
 

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Arithmetic operators for fixed-size matrices.
+
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use crate::traits::Scalar;

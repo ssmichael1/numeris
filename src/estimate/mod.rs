@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! State estimation: EKF, UKF, SR-UKF, CKF, RTS smoother, batch least-squares.
 //!
 //! Filters use closure-based dynamics and measurement models with const-generic

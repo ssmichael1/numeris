@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 """Export named Criterion baselines as CSV. Preserve the source directory for audit."""
 
 import csv

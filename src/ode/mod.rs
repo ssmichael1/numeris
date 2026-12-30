@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! ODE integration — fixed-step, adaptive, and stiff solvers.
 //!
 //! All explicit solvers accept any `Matrix<T, M, N>` as state — including

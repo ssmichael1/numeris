@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Column-major storage access for fixed-size matrices.
+
 use crate::traits::Scalar;
 use crate::Matrix;
 

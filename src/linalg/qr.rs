@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! QR factorization using Householder reflections.
+
 use crate::linalg::{update_column, LinalgError};
 use crate::matrix::vector::Vector;
 use crate::traits::{LinalgScalar, MatrixMut, MatrixRef};

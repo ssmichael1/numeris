@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Normal distribution and its probability functions.
+
 use super::{normal_quantile_standard, ContinuousDistribution, StatsError};
 use crate::special::{erf, erfc};
 use crate::FloatScalar;

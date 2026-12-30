@@ -1,3 +1,8 @@
+/* Copyright (c) 2026 Steven Michael */
+/* SPDX-License-Identifier: MIT */
+
+/* Theme and layout overrides for the Numeris documentation. */
+
 /* Material's theme switch also sets the scheme for embedded SVG plots. */
 [data-md-color-scheme="default"] {
     color-scheme: light;

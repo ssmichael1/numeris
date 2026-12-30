@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Singular value decomposition of rectangular matrices.
+
 use crate::linalg::symmetric_eigen::givens;
 use crate::linalg::{update_column, LinalgError};
 use crate::matrix::vector::Vector;

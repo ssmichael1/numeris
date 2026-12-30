@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Serde serialization for numeris types (requires `serde` feature).
 //!
 //! - `Matrix<T, M, N>` serializes as row-major `[[T; N]; M]` (matching `Matrix::new()`).

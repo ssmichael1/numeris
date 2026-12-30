@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Column-major storage access for dynamically sized matrices.
+
 use super::DynMatrix;
 
 impl<T> DynMatrix<T> {

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Unscented Kalman filtering with scaled sigma points.
+
 extern crate alloc;
 use alloc::vec::Vec;
 

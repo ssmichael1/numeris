@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Image thresholding and automatic threshold selection with Otsu’s method.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

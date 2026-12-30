@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Corner detection using Harris and Shi–Tomasi scores.
+
 use crate::dynmatrix::DynMatrix;
 use crate::traits::FloatScalar;
 

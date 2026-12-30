@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Cubature Kalman filtering with a third-degree integration rule.
+
 extern crate alloc;
 use alloc::vec::Vec;
 

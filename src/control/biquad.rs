@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Second-order IIR filter sections and cascades.
+
 use super::ControlError;
 use crate::traits::FloatScalar;
 

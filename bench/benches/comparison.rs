@@ -1,3 +1,14 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Compare numerical kernels across Rust linear algebra libraries.
+//!
+//! # Usage
+//!
+//! ```text
+//! cargo bench -p numeris-bench --bench comparison
+//! ```
+
 use criterion::{criterion_group, criterion_main, Criterion};
 
 // ---------------------------------------------------------------------------

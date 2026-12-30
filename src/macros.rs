@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Literal construction of matrices and vectors.
+
 /// Construct a [`Matrix`](crate::Matrix) using MATLAB-like syntax.
 ///
 /// Rows are separated by semicolons, elements by commas.

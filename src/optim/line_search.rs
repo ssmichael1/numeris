@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Step length selection for iterative optimization.
+
 use crate::matrix::vector::Vector;
 use crate::traits::FloatScalar;
 

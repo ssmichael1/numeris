@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Criterion benchmarks and their comparison libraries.
+
 [package]
 name = "numeris-bench"
 version = "0.1.0"

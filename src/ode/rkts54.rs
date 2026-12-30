@@ -1,6 +1,11 @@
-//! Tsitouras Order 5(4) Runge-Kutta integrator
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tsitouras order 5(4) Runge–Kutta integrator.
 //!
-//! Reference: <https://dblp.org/rec/journals/cma/Tsitouras11>
+//! # References
+//!
+//! <https://dblp.org/rec/journals/cma/Tsitouras11>
 
 use super::adaptive::RKAdaptive;
 

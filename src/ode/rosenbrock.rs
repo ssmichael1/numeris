@@ -1,7 +1,13 @@
-// Reference implementations:
-//   E. Hairer & G. Wanner, "Solving Ordinary Differential Equations II" (1996), §IV.7
-//   E. Hairer, rodas.f — http://www.unige.ch/~hairer/prog/stiff/rodas.f
-//   OrdinaryDiffEq.jl (SciML/Julia) — Rosenbrock integrators
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Adaptive Rosenbrock integration for stiff systems of differential equations.
+//!
+//! # References
+//!
+//! - E. Hairer & G. Wanner, "Solving Ordinary Differential Equations II" (1996), §IV.7
+//! - E. Hairer, rodas.f — http://www.unige.ch/~hairer/prog/stiff/rodas.f
+//! - OrdinaryDiffEq.jl (SciML/Julia) — Rosenbrock integrators
 
 use super::adaptive::{rejected_step_factor, MAX_CONSECUTIVE_REJECTS};
 use super::{AdaptiveSettings, OdeError};

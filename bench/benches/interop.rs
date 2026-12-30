@@ -1,4 +1,14 @@
-//! Measure data exchange separately from factorization. Use --features numeris/nalgebra-034.
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Measure data exchange separately from factorization.
+//!
+//! # Usage
+//!
+//! ```text
+//! cargo bench -p numeris-bench --bench interop --features numeris/nalgebra-034
+//! ```
+
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use nalgebra::DMatrix;
 use numeris::linalg::{cholesky_in_place, copy_r, form_q, lu_in_place, lu_solve, qr_in_place};

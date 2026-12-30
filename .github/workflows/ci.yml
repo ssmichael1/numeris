@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Test library features, embedded builds and downstream adapters.
+
 name: CI
 
 on:

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for interpolation accuracy and behavior at grid boundaries.
+
 use super::*;
 
 // ======================== Linear ========================

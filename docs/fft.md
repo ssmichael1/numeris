@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Fast Fourier Transform
 
 Pure-Rust, no-std-compatible FFT integrated with the crate's `Complex` and SIMD support.

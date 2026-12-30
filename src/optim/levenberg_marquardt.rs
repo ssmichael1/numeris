@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Damped least squares using the Levenberg–Marquardt method.
+
 use crate::linalg::cholesky::cholesky_in_place;
 use crate::linalg::lu::{lu_in_place, lu_solve};
 use crate::matrix::vector::Vector;

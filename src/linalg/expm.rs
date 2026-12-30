@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Matrix exponential by scaling and squaring with a Padé approximant.
+
 use super::lu::LuDecomposition;
 use super::LinalgError;
 use crate::traits::FloatScalar;

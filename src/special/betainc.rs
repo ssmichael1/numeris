@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Regularized incomplete beta function I_x(a, b).
 
 use super::beta_fn::lbeta;

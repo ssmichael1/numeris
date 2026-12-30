@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Extended Kalman filtering for nonlinear state and observation models.
+
 use crate::matrix::vector::Vector;
 use crate::traits::FloatScalar;
 use crate::Matrix;

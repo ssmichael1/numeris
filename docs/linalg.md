@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Linear Algebra
 
 Use `a.solve(&b)` for a single square system. For repeated solves, factor

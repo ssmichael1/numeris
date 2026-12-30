@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 # Resolve each consumer independently, without the workspace lockfile or bench dependencies.
 set -eu
 cd "$(dirname "$0")/../.."

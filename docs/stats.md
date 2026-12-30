@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Statistics
 
 Ten probability distributions, each implementing `ContinuousDistribution<T>` or `DiscreteDistribution<T>` traits.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Digital lead and lag compensator design.
+
 use super::biquad::Biquad;
 use super::ControlError;
 use crate::traits::FloatScalar;

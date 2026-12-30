@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Internal parallelism dispatch.
 //!
 //! This module is private — it provides a single API that compiles to

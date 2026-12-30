@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Binomial distribution and its probability functions.
+
 use super::{DiscreteDistribution, StatsError};
 use crate::special::{betainc, lgamma};
 use crate::FloatScalar;

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+// Matrix conversions and borrowed views for each supported nalgebra version.
+
 use crate::traits::{MatrixMut, MatrixRef, Scalar};
 use crate::{FloatScalar, Matrix, Quaternion};
 

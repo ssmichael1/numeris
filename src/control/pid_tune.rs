@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! PID tuning from step responses and ultimate gain measurements.
+
 use super::ControlError;
 use crate::traits::FloatScalar;
 

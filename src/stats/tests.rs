@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for distribution functions, quantiles and sampling.
+
 use super::*;
 
 // ======================== RNG ========================

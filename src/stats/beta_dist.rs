@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Beta distribution and its probability functions.
+
 use super::{quantile_newton, ContinuousDistribution, StatsError};
 use crate::special::{betainc, lbeta};
 use crate::FloatScalar;

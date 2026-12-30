@@ -1,7 +1,9 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Generate Plotly HTML snippets for MkDocs documentation.
 //!
-//! Replaces the separate plot_ode / plot_interp examples and the gen_plots.py
-//! Python script. Run with:
+//! # Usage
 //!
 //! ```sh
 //! cargo run --example gen_plots --features all

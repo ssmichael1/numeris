@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Runtime-sized FFT planner ([`DynFft`], requires `alloc`).
 
 use num_complex::Complex;

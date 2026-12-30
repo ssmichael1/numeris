@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Statistical distributions: continuous and discrete.
 //!
 //! Each distribution provides [`ContinuousDistribution`] or [`DiscreteDistribution`]

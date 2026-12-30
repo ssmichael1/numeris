@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Beta function and log-beta via lgamma.
 
 use super::gamma_fn::lgamma;

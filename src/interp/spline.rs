@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Natural cubic splines with zero second derivatives at the endpoints.
+
 use crate::traits::FloatScalar;
 
 use super::{find_interval, validate_sorted, InterpError};

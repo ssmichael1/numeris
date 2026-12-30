@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 # Configuration for `clippy::undocumented_unsafe_blocks` (warned in lib.rs):
 # many audited blocks are `let x = unsafe { … }` initializers whose `// SAFETY:`
 # comment sits above the enclosing statement rather than the `unsafe` keyword.

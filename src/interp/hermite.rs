@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Cubic Hermite interpolation from sample values and derivatives.
+
 use crate::traits::FloatScalar;
 
 use super::{find_interval, validate_sorted, InterpError};

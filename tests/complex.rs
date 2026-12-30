@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Complex arithmetic and linear algebra tests.
+
 #![cfg(feature = "complex")]
 
 use num_complex::Complex;

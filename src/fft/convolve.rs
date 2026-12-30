@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! FFT-based linear convolution and correlation of real signals and images
 //! (requires `alloc`).
 //!

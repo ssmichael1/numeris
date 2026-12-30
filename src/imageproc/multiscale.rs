@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Gaussian image pyramids for multiscale analysis.
+
 use alloc::vec::Vec;
 
 use crate::dynmatrix::DynMatrix;

@@ -1,4 +1,11 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Getting Started
+
+Add Numeris to a Rust project, choose features and run your first matrix calculation.
 
 !!! tip "Starting with an existing nalgebra project?"
     [Choose the adapter for nalgebra 0.33, 0.34 or 0.35](nalgebra.md#choose-your-adapter)

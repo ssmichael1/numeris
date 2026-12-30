@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Python dependencies for the documentation site and plots.
+
 mkdocs>=1.6,<2
 mkdocs-material>=9.5
 matplotlib>=3.8

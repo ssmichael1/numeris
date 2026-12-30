@@ -1,4 +1,11 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Performance
+
+Compare Numeris with other Rust libraries and reproduce the benchmarks on your hardware.
 
 ## Benchmark results
 

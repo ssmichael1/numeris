@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Reduction of square matrices to upper Hessenberg form.
+
 use crate::linalg::update_column;
 use crate::traits::{LinalgScalar, MatrixMut};
 use num_traits::Zero;

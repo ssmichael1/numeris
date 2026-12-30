@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Interpolation: linear, Hermite, barycentric Lagrange, natural cubic spline,
 //! and bilinear (2D).
 //!

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Construction and operations for dynamically sized vectors.
+
 use alloc::vec::Vec;
 use core::ops::{Index, IndexMut};
 

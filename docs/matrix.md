@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Matrix
 
 `Matrix<T, M, N>` is the core fixed-size matrix type — stack-allocated, const-generic, column-major storage.

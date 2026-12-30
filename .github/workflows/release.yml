@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Publish GitHub release notes for version tags.
+
 name: Release
 
 # Create a GitHub Release whenever a version tag is pushed, so the docs header

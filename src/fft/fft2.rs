@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Runtime-sized 2D FFT ([`DynFft2`], [`DynRealFft2`], and 2D shifts; requires
 //! `alloc`).
 //!

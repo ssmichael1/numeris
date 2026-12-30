@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Block access and updates for fixed-size matrices.
+
 use crate::matrix::vector::Vector;
 use crate::traits::Scalar;
 use crate::Matrix;

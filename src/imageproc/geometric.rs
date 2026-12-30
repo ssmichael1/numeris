@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Flips, rotations, padding, cropping and nearest-neighbor resizing.
+
 use crate::dynmatrix::DynMatrix;
 use crate::traits::{MatrixMut, MatrixRef, Scalar};
 

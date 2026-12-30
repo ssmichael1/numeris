@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+# Navigation, extensions and theme settings for the Numeris documentation.
+
 site_name: Numeris
 site_description: Pure-Rust numerical algorithms library — no-std compatible, SciPy-inspired scope
 site_url: https://numeris-rs.dev/

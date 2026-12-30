@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # numeris
 
 [![Crates.io](https://img.shields.io/crates/v/numeris)](https://crates.io/crates/numeris)

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Grayscale morphology using sliding minima and maxima.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

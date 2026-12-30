@@ -1,4 +1,7 @@
-//! Tests for the fixed-size FFT: correctness vs a naive DFT, inverse
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Fixed-size and dynamic FFT tests covering correctness vs a naive DFT, inverse
 //! round-trips, Parseval's theorem, and table/inline path agreement.
 
 extern crate alloc;

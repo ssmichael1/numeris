@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Fixed-size, no-alloc, in-place FFT entry points (power-of-two `N ≤ 4096`).
 
 use num_complex::Complex;

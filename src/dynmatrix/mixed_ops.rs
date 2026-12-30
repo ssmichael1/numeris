@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Arithmetic between fixed-size and dynamically sized matrices.
+
 use core::ops::{Add, Mul, Sub};
 
 use crate::traits::Scalar;

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Two-dimensional and separable convolution with configurable image borders.
+
 use crate::dynmatrix::DynMatrix;
 use crate::simd;
 use crate::traits::{FloatScalar, MatrixMut, MatrixRef, Scalar};

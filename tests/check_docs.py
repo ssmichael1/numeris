@@ -1,4 +1,9 @@
-"""Run after mkdocs build --strict. Requires Python 3.11+ and thumbv7em-none-eabi."""
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
+"""Check site output, links, tables and Rust examples.
+
+Run after mkdocs build --strict. Requires Python 3.11+ and thumbv7em-none-eabi."""
 
 import json
 import re

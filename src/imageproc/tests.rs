@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for image filters, boundary handling and geometric transforms.
+
 use super::*;
 use crate::DynMatrix;
 use crate::FloatScalar;

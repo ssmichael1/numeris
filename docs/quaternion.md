@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # Quaternion
 
 Unit quaternion 3D rotations with scalar-first convention `[w, x, y, z]`.

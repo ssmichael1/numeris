@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Bilinear interpolation for image resizing.
+
 use alloc::vec;
 use alloc::vec::Vec;
 

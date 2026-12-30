@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Block access and updates for dynamically sized matrices.
+
 use crate::traits::Scalar;
 
 use super::DynMatrix;

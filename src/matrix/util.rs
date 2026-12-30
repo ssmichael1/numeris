@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Element mapping, reductions and row and column operations on fixed-size matrices.
+
 use core::fmt::{self, Write as _};
 
 use crate::matrix::vector::Vector;

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Square-root unscented Kalman filtering with Cholesky factors.
+
 extern crate alloc;
 use alloc::vec::Vec;
 

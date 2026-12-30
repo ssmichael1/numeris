@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Runtime-sized matrices and vectors with heap-allocated column-major storage.
+
 pub mod aliases;
 mod block;
 mod linalg;

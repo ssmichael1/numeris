@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Steven Michael
+# SPDX-License-Identifier: MIT
+
 # Pre-commit: keep Rust sources rustfmt-clean so no unformatted code is committed
 # (mirrors the CI `cargo fmt --check` gate). Formats the staged .rs files and
 # re-stages them. Enable in a fresh clone with:  git config core.hooksPath .githooks

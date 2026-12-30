@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! LU factorization with partial pivoting and triangular solves.
+
 use num_traits::Float;
 
 use crate::linalg::{update_column, LinalgError};

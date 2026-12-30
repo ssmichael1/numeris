@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Median and rank filters over pixel neighborhoods.
+
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 

@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Steven Michael
+SPDX-License-Identifier: MIT
+-->
+
 # SIMD & Runtime Dispatch
 
 numeris accelerates `f32` / `f64` hot paths — dot products, matrix multiply, AXPY, element-wise

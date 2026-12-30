@@ -1,9 +1,14 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Finite-difference Jacobian: parallel (`rayon`) vs. sequential.
 //!
 //! The `par` feature enables the separate parallel API. Both variants call
 //! the same synthetic residual with the same input in one executable.
 //!
-//! Run: `cargo bench -p numeris-bench --bench fd_jacobian`
+//! # Usage
+//!
+//! `cargo bench -p numeris-bench --bench fd_jacobian`
 //!
 //! The crossover is governed by two knobs: `n` (number of columns / fan-out) and
 //! the per-evaluation cost of `f`. Parallelism wins once `n * cost(f)` exceeds

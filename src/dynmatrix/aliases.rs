@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Pre-defined type aliases for common `DynMatrix` and `DynVector` element types.
 
 use super::{DynMatrix, DynVector};

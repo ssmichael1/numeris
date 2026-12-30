@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for quadrature accuracy and integration error estimates.
+
 use super::*;
 
 // Helper for approximate equality

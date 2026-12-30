@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Tests for root finding, minimization and nonlinear least squares.
+
 use super::*;
 use crate::{Matrix, Vector};
 

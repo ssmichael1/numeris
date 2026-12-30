@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Poisson distribution and its probability functions.
+
 use super::{DiscreteDistribution, StatsError};
 use crate::special::{gamma_inc_upper, lgamma};
 use crate::FloatScalar;

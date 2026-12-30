@@ -1,7 +1,13 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Verner 8(7) Robust — 17 stages, order 8(7).
 //!
-//! Source: <https://www.sfu.ca/~jverner/RKV87.IIa.Robust.00000754677.081208.CoeffsOnlyFLOAT>
 //! 13 core stages + 4 interpolation stages (14–17) for 7th-degree dense output.
+//!
+//! # References
+//!
+//! Coefficients from J. H. Verner: <https://www.sfu.ca/~jverner/RKV87.IIa.Robust.00000754677.081208.CoeffsOnlyFLOAT>
 
 use super::adaptive::RKAdaptive;
 

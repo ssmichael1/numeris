@@ -1,7 +1,12 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Separable convolution (`gaussian_blur`) throughput across image sizes.
 //!
 //! Parallel vs. sequential is selected by the bench crate's `par` feature
 //! (on by default → numeris `rayon` on). Compare with Criterion baselines:
+//!
+//! # Usage
 //!
 //! ```text
 //! cargo bench -p numeris-bench --bench convolve -- --save-baseline par

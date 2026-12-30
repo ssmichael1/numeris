@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Optimization: root finding, unconstrained minimization, nonlinear least squares.
 //!
 //! Fixed-size routines (working on [`crate::matrix::Matrix`] / [`crate::Vector`])

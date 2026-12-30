@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
 //! Special mathematical functions.
 //!
 //! Provides gamma, digamma, beta, incomplete gamma, and error functions.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Steven Michael
+// SPDX-License-Identifier: MIT
+
+//! Fixed-size matrices and vectors with inline column-major storage.
+
 pub mod aliases;
 mod block;
 pub(crate) mod norm;
