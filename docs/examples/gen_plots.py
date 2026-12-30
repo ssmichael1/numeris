@@ -223,39 +223,34 @@ def make_lead_lag_plot():
     lead = signal.cont2discrete((num_s, den_s), 1.0 / fs, method="bilinear")
     b_lead, a_lead = lead[0].flatten(), lead[1]
 
-    # Lag compensator: 10× DC at 5 Hz
-    K_dc = 10.0
-    f_corner = 5.0
-    T_lag = 1.0 / (2 * np.pi * f_corner)
-    num_lag_s = [K_dc * T_lag, 1.0]
-    den_lag_s = [T_lag, 1.0 / K_dc]
-    # Normalize: make DC gain = K_dc
-    # Actually let's do it differently — match the Rust output shape
-    lag = signal.cont2discrete(([K_dc * T_lag, 1.0], [T_lag, 1.0 / K_dc]), 1.0 / fs, method="bilinear")
-    b_lag, a_lag = lag[0].flatten(), lag[1]
+    # Lag: zero at 5 Hz, pole at 0.5 Hz, unity high-frequency gain.
+    boost = 10.0
+    omega = 2 * np.pi * 5.0
+    b_lag, a_lag = signal.bilinear([1, omega], [1, omega / boost], fs=fs)
 
-    w_lead, h_lead = signal.freqz(b_lead, a_lead, worN=freqs, fs=fs)
-    w_lag, h_lag = signal.freqz(b_lag, a_lag, worN=freqs, fs=fs)
+    _, h_lead = signal.freqz(b_lead, a_lead, worN=freqs, fs=fs)
+    _, h_lag = signal.freqz(b_lag, a_lag, worN=freqs, fs=fs)
+    # Guard against accidental pole-zero cancellation in the plotted model.
+    _, endpoints = signal.freqz(b_lag, a_lag, worN=[0, fs / 2], fs=fs)
+    np.testing.assert_allclose(endpoints, [boost, 1.0], atol=1e-10)
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 5.2), sharex=True)
+    for h, label, color, style in [
+        (h_lead, "Lead", COLORS[0], "-"),
+        (h_lag, "Lag", COLORS[1], "-"),
+        (h_lead * h_lag, "Lead + lag", COLORS[2], "--"),
+    ]:
+        ax1.semilogx(freqs, 20 * np.log10(np.abs(h)), style,
+                     color=color, linewidth=1.6, label=label)
+        ax2.semilogx(freqs, np.angle(h, deg=True), style,
+                     color=color, linewidth=1.6)
 
-    # Magnitude
-    ax1.semilogx(w_lead, 20 * np.log10(np.abs(h_lead)),
-                 color=COLORS[0], linewidth=1.5, label=r"Lead (45° @ 50 Hz)")
-    ax1.semilogx(w_lag, 20 * np.log10(np.abs(h_lag)),
-                 color=COLORS[1], linewidth=1.5, label=r"Lag (10× DC @ 5 Hz)")
     ax1.set_ylabel("Magnitude (dB)")
-    ax1.set_title("Lead / Lag Compensators")
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
-
-    # Phase
-    ax2.semilogx(w_lead, np.degrees(np.angle(h_lead)),
-                 color=COLORS[0], linewidth=1.5, label="Lead phase")
-    ax2.semilogx(w_lag, np.degrees(np.angle(h_lag)),
-                 color=COLORS[1], linewidth=1.5, label="Lag phase")
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3)
     ax2.set_xlabel("Frequency (Hz)")
     ax2.set_ylabel("Phase (°)")
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
+    ax2.set_xticks([0.1, 0.5, 1, 5, 10, 50, 100, 490],
+                   ["0.1", "0.5", "1", "5", "10", "50", "100", "490"])
 
     fig.tight_layout()
     savefig(fig, "plot_lead_lag")

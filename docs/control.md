@@ -211,37 +211,57 @@ Anti-windup: if `u` is clamped, the integrator is back-corrected: `I[k] -= Kb * 
 
 ## Lead/Lag Compensators
 
-Design continuous-time lead or lag compensators and convert to discrete-time biquad filters via the bilinear transform.
+Use lead to add phase near the intended gain crossover and lag to increase gain at low frequencies. Each function returns a first-order filter stored in a `Biquad`. Numeris uses the bilinear transform, so the digital frequencies can shift slightly from the design values.
 
 ### Lead Compensator
 
-Adds phase lead to improve stability margins. Parameterized by desired maximum phase lead and the frequency where it occurs.
+For a loop targeting a 50 Hz crossover, this stage adds about 45° at 50 Hz. The third argument sets the DC gain. Lead also raises high-frequency gain, which can amplify measurement noise.
 
 ```rust
-use numeris::control::{lead_compensator, Biquad};
+use numeris::control::lead_compensator;
 
-// 45° phase lead at 50 Hz, unity gain, 1 kHz sample rate
-let mut comp = lead_compensator(
-    std::f64::consts::FRAC_PI_4, 50.0, 1.0, 1000.0,
-).unwrap();
-let y = comp.tick(1.0);
+let mut lead = lead_compensator(45_f64.to_radians(), 50.0, 1.0, 1000.0).unwrap();
+let y = lead.tick(1.0);
 ```
 
 ### Lag Compensator
 
-Boosts low-frequency gain for improved steady-state accuracy without significantly affecting phase margin.
+A lag stage gives the controller more authority over persistent errors. Here the gain falls from **10× at DC** (20 dB) toward **1× at high frequencies** (0 dB). The 5 Hz argument sets the zero. Dividing by the boost gives the pole at 0.5 Hz.
 
 ```rust
-use numeris::control::{lag_compensator, Biquad};
+use numeris::control::lag_compensator;
 
-// 10× DC boost with corner at 5 Hz, 1 kHz sample rate
-let mut comp = lag_compensator(10.0, 5.0, 1000.0).unwrap();
-let y = comp.tick(1.0);
+let mut lag = lag_compensator(10.0_f64, 5.0, 1000.0).unwrap();
+let y = lag.tick(1.0);
+```
+
+The tradeoff is negative phase. It reaches about −55° near 1.6 Hz, midway between the pole and zero on a logarithmic axis. Placing the zero a decade below the intended 50 Hz crossover limits the phase loss there to about 5°.
+
+### Combining lead and lag
+
+Put both stages in a `BiquadCascade` at the same sample rate. Each call to `tick` passes the lead output into the lag stage. Create the cascade once so both filters retain their state between samples.
+
+```rust
+use numeris::control::{lag_compensator, lead_compensator, BiquadCascade};
+
+let fs = 1000.0;
+let lead = lead_compensator(45_f64.to_radians(), 50.0, 1.0, fs).unwrap();
+let lag = lag_compensator(10.0, 5.0, fs).unwrap();
+let mut controller = BiquadCascade { sections: [lead, lag] };
+
+// A constant unit error shows the steady-state gain after five seconds.
+let mut output = 0.0;
+for _ in 0..5000 {
+    output = controller.tick(1.0);
+}
+assert!((output - 10.0).abs() < 1e-5);
 ```
 
 ### Bode Plots
 
-![Lead/Lag compensator Bode plots](includes/plot_lead_lag.svg)
+![The dashed cascade combines the lag stage’s 20 dB DC boost with about 40° of net lead at 50 Hz.](includes/plot_lead_lag.svg)
+
+The gains multiply, so their values in dB add. The phases add too. At 50 Hz the cascade contributes about **40° of lead** (45° − 5°). Check the crossover and phase margin with the plant included, since the added gain can move the crossover.
 
 ## PID Tuning
 
