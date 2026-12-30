@@ -25,6 +25,7 @@ Use the same algorithms on bare-metal devices and desktop CPUs.
 <div class="actions" markdown="1">
 
 [Use with nalgebra :material-arrow-right:](nalgebra.md){ .md-button .md-button--primary }
+[Try interactive demos](demos/index.md){ .md-button }
 [Getting started](getting-started.md){ .md-button }
 [API reference :material-arrow-top-right:](https://docs.rs/numeris/){ .api-link }
 

@@ -436,7 +436,7 @@ behavior, update all of the following:
 - [ ] **`README.md`** — Linked module row and Cargo features table. Keep the feature table aligned with `docs/getting-started.md`.
 - [ ] **`CHANGELOG.md`** — new version entry describing the change (match the style of recent entries; bump `Cargo.toml` version if not already bumped)
 - [ ] **`docs/` (mkdocs)** — module page under `docs/` covering the new API, and `mkdocs.yml` nav if a new page was added; regenerate any demo plots in `docs/examples/` whose output changed
-- [ ] **Documentation checks** — Run `mkdocs build --strict` and then `python3 tests/check_docs.py` with Python 3.11+ and the `thumbv7em-none-eabi` Rust target. Each TOML dependency block configures the following Rust examples on the checked pages.
+- [ ] **Documentation checks** — Run `mkdocs build --strict` and then `python3 tests/check_docs.py` with Python 3.11+ and the `thumbv7em-none-eabi` and `wasm32-unknown-unknown` Rust targets. MkDocs builds the interactive demos from `demos/`. Run their numerical tests with `cargo test -p numeris-demos`. Each TOML dependency block configures the following Rust examples on the checked pages.
 - [ ] **`CLAUDE.md`** — Module Plan, Cargo Features, and File Layout sections (keep module descriptions current, not frozen at the initial commit)
 
 A PR that only updates source code without touching these surfaces is incomplete. The only

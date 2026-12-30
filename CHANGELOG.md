@@ -9,6 +9,9 @@ Release notes for Numeris, ordered from newest to oldest.
 
 ## 0.8.1
 
+- Added seven [interactive WebAssembly demos](https://numeris-rs.dev/demos/) with Rust source, including an inverted pendulum and a Kalman filter.
+  ([#62](https://github.com/ssmichael1/numeris/pull/62))
+
 - Added `Vector::try_normalize()` and `DynVector::try_normalize()`. Both return
   `None` for zero or empty vectors. `normalize()` still panics in those cases.
   ([#58](https://github.com/ssmichael1/numeris/pull/58))

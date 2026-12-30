@@ -4,7 +4,7 @@
 # Numeris library features, dependencies and workspace membership.
 
 [workspace]
-members = [".", "bench"]
+members = [".", "bench", "demos"]
 
 [package]
 name = "numeris"
@@ -15,6 +15,7 @@ description = "Pure-Rust numerical algorithms library — high performance with 
 license = "MIT"
 repository = "https://github.com/ssmichael1/numeris"
 readme = "README.md"
+exclude = ["/docs/assets/demos/", "/docs/demos/", "/docs/references.md", "/demos/", "/.github/pendulum.svg"]
 keywords = ["math", "matrix", "linear-algebra", "ode", "quaternion"]
 categories = ["mathematics", "no-std", "science"]
 documentation = "https://docs.rs/numeris"
@@ -84,6 +85,13 @@ rayon = { version = "1", optional = true }
 name = "gen_plots"
 path = "docs/examples/gen_plots.rs"
 required-features = ["all"]
+
+# Keep size optimizations local to the WebAssembly documentation build.
+[profile.demo]
+inherits = "release"
+opt-level = "s"
+lto = true
+strip = true
 
 [profile.test]
 opt-level = 3

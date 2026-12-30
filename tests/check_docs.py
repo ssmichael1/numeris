@@ -19,6 +19,24 @@ README = (ROOT / "README.md").read_text()
 SITE = "https://numeris-rs.dev/"
 
 
+def check_build_outputs():
+    # Check the generated assets and the Rust source offered for download.
+    site = ROOT / "site"
+    assets = ["assets/demos.wasm", "stylesheets/demos.css", "javascripts/demos/index.js"]
+    for page in (ROOT / "docs/demos").glob("*.md"):
+        if page.stem != "index":
+            assets.append(f"demos/{page.stem}/index.html")
+            assets.append(f"assets/demos/{page.stem}.svg")
+            assets.append(f"javascripts/demos/{page.stem}.js")
+            source = ROOT / "demos/src" / f"{page.stem}.rs"
+            published = site / "assets/demos" / source.name
+            if published.read_bytes() != source.read_bytes():
+                raise ValueError(f"Demo source does not match the build: {published}")
+    for asset in assets:
+        if not (site / asset).is_file():
+            raise ValueError(f"Missing demo asset: {asset}")
+
+
 def check_tables():
     expected = set(CARGO["features"]) - {"default"}
     tables = []
@@ -137,6 +155,7 @@ def check_examples(directory):
 
 
 if __name__ == "__main__":
+    check_build_outputs()
     check_tables()
     check_links()
     with tempfile.TemporaryDirectory() as tmp:

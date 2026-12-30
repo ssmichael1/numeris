@@ -14,7 +14,11 @@ Numeris is a pure Rust numerical computing library for embedded systems, WebAsse
 
 Solve linear systems, integrate differential equations and process signals with fixed-size data on the stack. When dimensions depend on your input, use heap-backed matrices and vectors. Both storage types share the same linear algebra algorithms.
 
-[Getting started](https://numeris-rs.dev/getting-started/) · [User guide](https://numeris-rs.dev/) · [API reference](https://docs.rs/numeris/) · [Changelog](CHANGELOG.md)
+[![Try the inverted pendulum in your browser. A cart moves under a tilting pole to keep it upright.](.github/pendulum.svg)](https://numeris-rs.dev/demos/pendulum/)
+
+[Push the cart](https://numeris-rs.dev/demos/pendulum/) and change the controller response. The [Rust simulation](demos/src/pendulum.rs) uses Numeris to integrate the equations of motion in WebAssembly.
+
+[Interactive demos](https://numeris-rs.dev/demos/) · [Getting started](https://numeris-rs.dev/getting-started/) · [User guide](https://numeris-rs.dev/) · [API reference](https://docs.rs/numeris/) · [Changelog](CHANGELOG.md)
 
 > **Already using nalgebra?** Numeris 0.8.0 works directly with nalgebra 0.33, 0.34 and 0.35.
 > Run LU, Cholesky or QR on your existing matrices, borrow zero-copy views or move dynamic buffers between libraries.

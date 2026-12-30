@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 132" fill="none" stroke="#80bbff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <defs><clipPath id="left"><path d="M34 15h116v102H34z"/></clipPath></defs>
+  <g id="scene" stroke="#5eead4">
+    <circle cx="175" cy="46" r="17"/>
+    <path d="M35 97l73-63 55 52 48-29 54 38v20H35z"/>
+    <path d="M35 107l68-42 48 32 49-17 65 29v6H35z"/>
+  </g>
+  <g clip-path="url(#left)" stroke="none">
+    <path d="M35 16h230v99H35z" fill="#183f70"/>
+    <path d="M35 97l73-63 55 52 48-29 54 38v20H35z" fill="#80bbff"/>
+    <path d="M35 107l68-42 48 32 49-17 65 29v6H35z" fill="#5eead4"/>
+  </g>
+  <path d="M150 10v112" stroke="#fff"/><rect x="35" y="16" width="230" height="99" rx="3"/>
+</svg>
