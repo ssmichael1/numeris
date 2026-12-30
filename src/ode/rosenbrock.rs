@@ -6,7 +6,7 @@
 //! # References
 //!
 //! - E. Hairer & G. Wanner, "Solving Ordinary Differential Equations II" (1996), §IV.7
-//! - E. Hairer, rodas.f — http://www.unige.ch/~hairer/prog/stiff/rodas.f
+//! - E. Hairer, rodas.f — <http://www.unige.ch/~hairer/prog/stiff/rodas.f>
 //! - OrdinaryDiffEq.jl (SciML/Julia) — Rosenbrock integrators
 
 use super::adaptive::{rejected_step_factor, MAX_CONSECUTIVE_REJECTS};
