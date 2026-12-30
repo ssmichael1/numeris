@@ -7,6 +7,9 @@ SPDX-License-Identifier: MIT
 
 Follow this convention when creating or updating source and documentation files.
 
+The unpublished `demos` workspace member builds the interactive MkDocs examples.
+Install the `wasm32-unknown-unknown` target for site builds and run `cargo test -p numeris-demos`.
+
 ## File headers
 
 Start each hand-written file that supports comments with these two lines

@@ -12,6 +12,9 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'demos/**'
+      - 'Cargo.toml'
+      - '.github/workflows/docs.yml'
       - 'mkdocs.yml'
       - 'bench/results.csv'
 
@@ -32,7 +35,8 @@ jobs:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: thumbv7em-none-eabi
+          targets: thumbv7em-none-eabi,wasm32-unknown-unknown
+      - run: cargo test -p numeris-demos
       - run: pip install -r docs/requirements.txt
       - run: python docs/examples/performance.py
       - run: python docs/examples/gen_plots.py

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 208" width="900" height="208" role="img" aria-labelledby="title">
+  <title id="title">Balance an inverted pendulum with Numeris in your browser</title>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="1.1" fill="#476684"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#10243e"/>
+      <stop offset=".66" stop-color="#10243e" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="208" rx="14" fill="#10243e"/>
+  <rect x="246" width="654" height="208" rx="14" fill="url(#grid)"/>
+  <rect x="246" width="654" height="208" fill="url(#fade)"/>
+  <g font-family="Verdana, sans-serif">
+    <text x="38" y="49" font-size="15" letter-spacing="2.5" fill="#5eead4">RUST + WEBASSEMBLY</text>
+    <text x="36" y="98" font-size="34" font-weight="bold" fill="#fff">Balance the pendulum</text>
+    <rect x="37" y="127" width="204" height="47" rx="8" fill="#5eead4"/>
+    <text x="58" y="157" font-size="17" font-weight="bold" fill="#10243e">Try the demo</text>
+    <path d="M198 150h21m-8-8 8 8-8 8" fill="none" stroke="#10243e" stroke-width="2.5"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M500 181H854" stroke="#97b7d6" stroke-width="3"/>
+    <path d="M666 142V21" stroke="#97b7d6" stroke-width="2" stroke-dasharray="4 6"/>
+    <path d="M666 63A79 79 0 0 1 703 72" stroke="#5eead4" stroke-width="3" fill="none"/>
+    <g fill="#10243e" stroke="#93c5fd" stroke-width="5">
+      <circle cx="636" cy="168" r="10"/>
+      <circle cx="696" cy="168" r="10"/>
+    </g>
+    <rect x="611" y="135" width="110" height="26" rx="6" fill="#579afb"/>
+    <path d="M666 143L721 40" stroke="#fff" stroke-width="7"/>
+    <circle cx="666" cy="143" r="9" fill="#10243e" stroke="#fff" stroke-width="4"/>
+    <circle cx="721" cy="40" r="15" fill="#5eead4" stroke="#10243e" stroke-width="3"/>
+    <path d="M741 148H801m-11-11 11 11-11 11" fill="none" stroke="#5eead4" stroke-width="4"/>
+  </g>
+</svg>

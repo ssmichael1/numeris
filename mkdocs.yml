@@ -42,6 +42,15 @@ theme:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Interactive Demos:
+      - All demos: demos/index.md
+      - Inverted pendulum: demos/pendulum.md
+      - Lorenz attractor: demos/lorenz.md
+      - Kalman filter: demos/kalman.md
+      - Interactive FFT: demos/fft.md
+      - Satellite attitude: demos/attitude.md
+      - Optimization playground: demos/optim.md
+      - Image filtering: demos/image.md
   - Using nalgebra: nalgebra.md
   - User Guide:
       - Matrices and Linear Algebra:
@@ -69,6 +78,7 @@ nav:
   - Design:
       - Overview: design.md
       - FFT Design Notes: design-fft.md
+  - Demo references: references.md
   - API Reference ↗: https://docs.rs/numeris
 
 markdown_extensions:
@@ -99,15 +109,24 @@ validation:
     anchors: warn
     unrecognized_links: warn
 
+hooks:
+  - demos/build.py
+
+watch:
+  - demos
+
 plugins:
   - search
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/demos.css
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
 
 extra_javascript:
   - javascripts/surface.js
+  - path: javascripts/demos/index.js
+    type: module
   - javascripts/katex.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js

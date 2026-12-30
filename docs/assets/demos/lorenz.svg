@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 132" fill="none" stroke="#80bbff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(105 64) rotate(32)" stroke="#80bbff" stroke-width="1.4">
+    <ellipse cx="0" cy="0" rx="12" ry="7"/>
+    <ellipse cx="0" cy="0" rx="18" ry="10"/>
+    <ellipse cx="0" cy="0" rx="24" ry="14"/>
+    <ellipse cx="0" cy="0" rx="30" ry="17"/>
+    <ellipse cx="0" cy="0" rx="36" ry="21"/>
+    <ellipse cx="0" cy="0" rx="42" ry="24"/>
+    <ellipse cx="0" cy="0" rx="48" ry="28"/>
+    <ellipse cx="0" cy="0" rx="54" ry="31"/>
+    <ellipse cx="0" cy="0" rx="60" ry="35"/>
+  </g>
+  <g transform="translate(195 64) rotate(-32)" stroke="#5eead4" stroke-width="1.4">
+    <ellipse cx="0" cy="0" rx="12" ry="7"/>
+    <ellipse cx="0" cy="0" rx="18" ry="10"/>
+    <ellipse cx="0" cy="0" rx="24" ry="14"/>
+    <ellipse cx="0" cy="0" rx="30" ry="17"/>
+    <ellipse cx="0" cy="0" rx="36" ry="21"/>
+    <ellipse cx="0" cy="0" rx="42" ry="24"/>
+    <ellipse cx="0" cy="0" rx="48" ry="28"/>
+    <ellipse cx="0" cy="0" rx="54" ry="31"/>
+    <ellipse cx="0" cy="0" rx="60" ry="35"/>
+  </g>
+
+</svg>
